@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage/
+.nyc_output/
+
+# AI/IDE tool directories
+.claude/
+.cursor/
+.bolt/
+.aider/
+.continue/
+.codeium/
+.vscode/settings.json
+
+# Misc
+.cache/
+tmp/
+temp/
+
+# CLAUDE.md is internal project context — never goes public
+CLAUDE.md
