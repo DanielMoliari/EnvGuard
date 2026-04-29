@@ -1,6 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
+  createHash,
   pbkdf2Sync,
   randomBytes,
   timingSafeEqual,
@@ -47,7 +48,7 @@ export function decrypt(encryptedValue: string, iv: string, masterKey: string): 
   const combined = Buffer.from(encryptedValue, "hex");
   const ivBuffer = Buffer.from(iv, "hex");
 
-  if (combined.length <= AUTH_TAG_BYTES) {
+  if (combined.length < AUTH_TAG_BYTES) {
     throw new Error("Invalid encrypted value: too short");
   }
 
@@ -73,4 +74,8 @@ export function generatePin(digits = 6): string {
 export function timingSafeStringEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+export function hashToken(raw: string): string {
+  return createHash("sha256").update(raw).digest("hex");
 }

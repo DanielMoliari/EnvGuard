@@ -7,7 +7,7 @@ import type { Secret } from "@/types";
 
 interface SecretRowProps {
   secret: Secret;
-  onSave: (key: string, value: string) => Promise<void>;
+  onSave: (id: string, value: string) => Promise<void>;
   onDelete: (id: string) => void | Promise<void>;
   onShowHistory: (secret: Secret) => void;
   canEdit: boolean;
@@ -31,7 +31,7 @@ export function SecretRow({ secret, onSave, onDelete, onShowHistory, canEdit }: 
   async function handleSave() {
     setSaving(true);
     try {
-      await onSave(secret.key, editValue);
+      await onSave(secret.id, editValue);
       setEditing(false);
     } finally {
       setSaving(false);

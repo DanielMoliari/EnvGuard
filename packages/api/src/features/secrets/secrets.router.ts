@@ -8,6 +8,7 @@ router.use(authenticate);
 
 router.get("/", requireTeamMember(), secretsController.listSecrets);
 router.post("/", requireEditor(), secretsController.createSecret);
+router.post("/bulk", requireEditor(), secretsController.bulkImport);
 router.put("/:secretId", requireEditor(), secretsController.updateSecret);
 router.delete("/:secretId", requireAdmin(), secretsController.deleteSecret);
 router.get("/:secretId/versions", requireTeamMember(), secretsController.getSecretVersions);

@@ -25,7 +25,7 @@ export function useAuditLogs(filters: AuditFilters = {}) {
       if (filters.from) params.set("from", filters.from);
       if (filters.to) params.set("to", filters.to);
       const { data } = await api.get<PaginatedResponse<AuditLog>>(
-        `/teams/${team!.id}/audit?${params}`,
+        `/teams/${team!.id}/audit-log?${params}`,
       );
       return data;
     },

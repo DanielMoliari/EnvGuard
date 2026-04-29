@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { SecretRow } from "@/components/shared/SecretRow";
 import { DiffViewer } from "@/components/shared/DiffViewer";
 import { useProject } from "@/hooks/use-projects";
-import { useSecrets, useUpsertSecret, useDeleteSecret, useBulkImport, useSecretVersions } from "@/hooks/use-secrets";
+import { useSecrets, useCreateSecret, useUpdateSecret, useDeleteSecret, useBulkImport, useSecretVersions } from "@/hooks/use-secrets";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { formatDate } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
@@ -36,7 +36,8 @@ function parseDotEnv(text: string): Array<{ key: string; value: string }> {
 
 function EnvTab({ environmentId, canEdit }: { environmentId: string; canEdit: boolean }) {
   const { data: secrets, isLoading } = useSecrets(environmentId);
-  const upsertSecret = useUpsertSecret(environmentId);
+  const createSecret = useCreateSecret(environmentId);
+  const updateSecret = useUpdateSecret(environmentId);
   const deleteSecret = useDeleteSecret(environmentId);
   const bulkImport = useBulkImport(environmentId);
 
@@ -47,12 +48,12 @@ function EnvTab({ environmentId, canEdit }: { environmentId: string; canEdit: bo
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [historySecret, setHistorySecret] = useState<Secret | null>(null);
 
-  const { data: versions, isFetching: versionsLoading } = useSecretVersions(historySecret?.id ?? "", !!historySecret);
+  const { data: versions, isFetching: versionsLoading } = useSecretVersions(environmentId, historySecret?.id ?? "", !!historySecret);
 
   async function handleAdd() {
     if (!addKey.trim()) return;
     try {
-      await upsertSecret.mutateAsync({ key: addKey.trim().toUpperCase(), value: addValue });
+      await createSecret.mutateAsync({ key: addKey.trim().toUpperCase(), value: addValue });
       setAddKey("");
       setAddValue("");
       toast({ title: "Secret saved" });
@@ -61,8 +62,8 @@ function EnvTab({ environmentId, canEdit }: { environmentId: string; canEdit: bo
     }
   }
 
-  async function handleSave(key: string, value: string) {
-    await upsertSecret.mutateAsync({ key, value });
+  async function handleSave(id: string, value: string) {
+    await updateSecret.mutateAsync({ id, value });
     toast({ title: "Secret updated" });
   }
 
@@ -161,8 +162,8 @@ function EnvTab({ environmentId, canEdit }: { environmentId: string; canEdit: bo
             className="flex-1 font-mono h-8 text-sm"
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           />
-          <Button size="sm" onClick={handleAdd} disabled={!addKey.trim() || upsertSecret.isPending}>
-            {upsertSecret.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+          <Button size="sm" onClick={handleAdd} disabled={!addKey.trim() || createSecret.isPending}>
+            {createSecret.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
           </Button>
         </div>
       )}

@@ -40,8 +40,11 @@ api.interceptors.response.use(
       original._retry = true;
       isRefreshing = true;
       try {
-        const { data } = await api.post<{ accessToken: string }>("/auth/refresh");
+        const refreshToken = localStorage.getItem("refresh_token");
+        if (!refreshToken) throw new Error("No refresh token");
+        const { data } = await api.post<{ accessToken: string; refreshToken: string }>("/auth/refresh", { refreshToken });
         localStorage.setItem("access_token", data.accessToken);
+        localStorage.setItem("refresh_token", data.refreshToken);
         processQueue(null, data.accessToken);
         original.headers!["Authorization"] = `Bearer ${data.accessToken}`;
         return api(original);

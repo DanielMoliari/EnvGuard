@@ -42,3 +42,11 @@ export async function removeMember(req: Request, res: Response, next: NextFuncti
     res.status(204).send();
   } catch (err) { next(err); }
 }
+
+export async function getTeamMembers(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const teamId = z.string().cuid().parse(req.params["teamId"]);
+    const team = await teamsService.getTeam(teamId);
+    res.json(team.members);
+  } catch (err) { next(err); }
+}

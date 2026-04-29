@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
 import { AppError } from "../errors/AppError.js";
-import { generateToken } from "../lib/crypto.js";
+import { generateToken, hashToken } from "../lib/crypto.js";
 import { prisma } from "../lib/prisma.js";
 
 export interface AccessTokenPayload {
@@ -12,7 +12,14 @@ export interface AccessTokenPayload {
   type: "access";
 }
 
-const JWT_SECRET = process.env["JWT_SECRET"] ?? "dev-secret-change-in-production";
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} environment variable is required`);
+  return value;
+}
+
+const JWT_SECRET = requireEnv("JWT_SECRET");
+
 const ACCESS_EXPIRES_IN = process.env["JWT_ACCESS_EXPIRES_IN"] ?? "15m";
 const REFRESH_EXPIRES_IN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -27,7 +34,7 @@ export async function createRefreshToken(userId: string): Promise<string> {
   const expiresAt = new Date(Date.now() + REFRESH_EXPIRES_IN_MS);
 
   await prisma.refreshToken.create({
-    data: { userId, tokenHash: raw, expiresAt },
+    data: { userId, tokenHash: hashToken(raw), expiresAt },
   });
 
   return raw;
@@ -37,7 +44,7 @@ export async function rotateRefreshToken(
   rawToken: string,
 ): Promise<{ userId: string; newRefreshToken: string } | null> {
   const record = await prisma.refreshToken.findUnique({
-    where: { tokenHash: rawToken },
+    where: { tokenHash: hashToken(rawToken) },
     include: { user: true },
   });
 
@@ -53,7 +60,7 @@ export async function rotateRefreshToken(
   const newRaw = generateToken(32);
   const expiresAt = new Date(Date.now() + REFRESH_EXPIRES_IN_MS);
   await prisma.refreshToken.create({
-    data: { userId: record.userId, tokenHash: newRaw, expiresAt },
+    data: { userId: record.userId, tokenHash: hashToken(newRaw), expiresAt },
   });
 
   return { userId: record.userId, newRefreshToken: newRaw };
@@ -91,7 +98,7 @@ export async function authenticateWithPat(
 
   try {
     const pat = await prisma.personalAccessToken.findUnique({
-      where: { tokenHash: raw },
+      where: { tokenHash: hashToken(raw) },
       include: { user: true },
     });
 

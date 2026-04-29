@@ -5,8 +5,11 @@ import { decrypt } from "../../lib/crypto.js";
 import { prisma } from "../../lib/prisma.js";
 import { writeAuditLog } from "../../middleware/auditLogger.js";
 
-const masterKey = () =>
-  process.env["MASTER_ENCRYPTION_KEY"] ?? "dev-key-replace-in-production-32ch";
+const masterKey = () => {
+  const key = process.env["MASTER_ENCRYPTION_KEY"];
+  if (!key) throw new Error("MASTER_ENCRYPTION_KEY environment variable is required");
+  return key;
+};
 
 const APP_URL = process.env["API_BASE_URL"] ?? "http://localhost:3000";
 
@@ -104,22 +107,50 @@ export async function accessShareLink(token: string, pin?: string, ip?: string) 
   };
 }
 
-export async function revokeShareLink(linkId: string, userId: string, ip?: string) {
+export async function revokeShareLink(linkId: string, userId: string) {
   const link = await prisma.shareLink.findFirst({
     where: { id: linkId, createdBy: userId, revokedAt: null },
-    include: { environment: { include: { project: { select: { teamId: true } } } } },
   });
   if (!link) throw AppError.notFound("Share link");
 
   await prisma.shareLink.update({ where: { id: linkId }, data: { revokedAt: new Date() } });
+}
 
-  await writeAuditLog(
-    {
-      teamId: link.environment.project.teamId,
-      userId,
-      action: "SHARE_LINK_CREATED",
-      resource: `share:${linkId}`,
+export async function listShareLinks(environmentId: string, userId: string) {
+  const env = await prisma.environment.findUnique({
+    where: { id: environmentId },
+    include: { project: { select: { teamId: true } } },
+  });
+  if (!env) throw AppError.notFound("Environment");
+
+  const membership = await prisma.teamMember.findUnique({
+    where: { userId_teamId: { userId, teamId: env.project.teamId } },
+  });
+  if (!membership) throw AppError.forbidden();
+
+  const links = await prisma.shareLink.findMany({
+    where: { environmentId },
+    select: {
+      id: true,
+      token: true,
+      pinHash: true,
+      expiresAt: true,
+      maxAccesses: true,
+      accessCount: true,
+      createdAt: true,
+      revokedAt: true,
     },
-    ip,
-  );
+    orderBy: { createdAt: "desc" },
+  });
+
+  return links.map((l) => ({
+    id: l.id,
+    token: l.token,
+    hasPin: l.pinHash !== null,
+    expiresAt: l.expiresAt,
+    maxAccesses: l.maxAccesses,
+    accessCount: l.accessCount,
+    createdAt: l.createdAt,
+    revokedAt: l.revokedAt,
+  }));
 }

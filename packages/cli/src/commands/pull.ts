@@ -64,8 +64,8 @@ export function pullCommand(): Command {
       const spinner = ora(`Pulling ${c.key(envName)} from ${chalk.bold(projectSlug)}…`).start();
 
       try {
-        const { projectId: _projectId, environmentId } = await resolveIds(projectSlug, envName, cfg.teamId!);
-        const secrets = await api.get<Secret[]>(`/environments/${environmentId}/secrets`);
+        const { environmentId } = await resolveIds(projectSlug, envName, cfg.teamId!);
+        const { secrets } = await api.get<{ secrets: Secret[] }>(`/environments/${environmentId}/secrets`);
         spinner.stop();
 
         if (secrets.length === 0) {

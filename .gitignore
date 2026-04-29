@@ -37,6 +37,9 @@ coverage/
 .codeium/
 .vscode/settings.json
 
+# Local CLI config (project-level EnvGuard defaults)
+.envguard.json
+
 # Misc
 .cache/
 tmp/

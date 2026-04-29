@@ -26,8 +26,8 @@ export default function LoginPage() {
 
   async function onSubmit(data: FormData) {
     try {
-      const res = await api.post<{ user: User; team: Team; accessToken: string }>("/auth/login", data);
-      setAuth(res.data.user, res.data.team, res.data.accessToken);
+      const res = await api.post<{ user: User; team: Team; accessToken: string; refreshToken: string }>("/auth/login", data);
+      setAuth(res.data.user, res.data.team, res.data.accessToken, res.data.refreshToken);
       navigate("/dashboard");
     } catch (err) {
       toast({ variant: "destructive", title: "Login failed", description: getErrorMessage(err) });

@@ -75,8 +75,8 @@ export async function updateProject(
   teamId: string,
   projectId: string,
   data: { name?: string; slug?: string },
-  userId: string,
-  ip?: string,
+  _userId: string,
+  _ip?: string,
 ) {
   const project = await prisma.project.findFirst({ where: { id: projectId, teamId } });
   if (!project) throw AppError.notFound("Project");
@@ -91,12 +91,30 @@ export async function updateProject(
     data,
   });
 
-  await writeAuditLog(
-    { teamId, userId, action: "PROJECT_CREATED", resource: `project:${projectId}`, details: data },
-    ip,
-  );
-
   return updated;
+}
+
+export async function getProjectById(projectId: string) {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    include: {
+      environments: {
+        orderBy: { order: "asc" },
+        include: { _count: { select: { secrets: true } } },
+      },
+    },
+  });
+  if (!project) throw AppError.notFound("Project");
+  return {
+    ...project,
+    environments: project.environments.map((e) => ({
+      id: e.id,
+      name: e.name,
+      order: e.order,
+      createdAt: e.createdAt,
+      secretCount: e._count.secrets,
+    })),
+  };
 }
 
 export async function deleteProject(teamId: string, projectId: string, userId: string, ip?: string) {

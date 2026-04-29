@@ -6,29 +6,42 @@ export function useSecrets(environmentId: string) {
   return useQuery({
     queryKey: ["secrets", environmentId],
     queryFn: async () => {
-      const { data } = await api.get<Secret[]>(`/environments/${environmentId}/secrets`);
-      return data;
+      const { data } = await api.get<{ secrets: Secret[] }>(`/environments/${environmentId}/secrets`);
+      return data.secrets;
     },
     enabled: !!environmentId,
   });
 }
 
-export function useSecretVersions(secretId: string, enabled = false) {
+export function useSecretVersions(environmentId: string, secretId: string, enabled = false) {
   return useQuery({
-    queryKey: ["secret-versions", secretId],
+    queryKey: ["secret-versions", environmentId, secretId],
     queryFn: async () => {
-      const { data } = await api.get<SecretVersion[]>(`/secrets/${secretId}/versions`);
-      return data;
+      const { data } = await api.get<{ versions: SecretVersion[] }>(
+        `/environments/${environmentId}/secrets/${secretId}/versions`,
+      );
+      return data.versions;
     },
-    enabled,
+    enabled: enabled && !!environmentId && !!secretId,
   });
 }
 
-export function useUpsertSecret(environmentId: string) {
+export function useCreateSecret(environmentId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: { key: string; value: string }) =>
-      api.put<Secret>(`/environments/${environmentId}/secrets/${payload.key}`, { value: payload.value }).then((r) => r.data),
+      api.post<Secret>(`/environments/${environmentId}/secrets`, payload).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["secrets", environmentId] }),
+  });
+}
+
+export function useUpdateSecret(environmentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { id: string; value: string }) =>
+      api
+        .put<Secret>(`/environments/${environmentId}/secrets/${payload.id}`, { value: payload.value })
+        .then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["secrets", environmentId] }),
   });
 }
@@ -36,7 +49,8 @@ export function useUpsertSecret(environmentId: string) {
 export function useDeleteSecret(environmentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (secretId: string) => api.delete(`/secrets/${secretId}`),
+    mutationFn: (secretId: string) =>
+      api.delete(`/environments/${environmentId}/secrets/${secretId}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["secrets", environmentId] }),
   });
 }

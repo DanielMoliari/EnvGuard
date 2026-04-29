@@ -16,7 +16,6 @@ export default function ForgotPasswordPage() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   async function onSubmit(_data: FormData) {
-    await new Promise((r) => setTimeout(r, 800));
     setSent(true);
   }
 
@@ -35,8 +34,8 @@ export default function ForgotPasswordPage() {
                 <Mail className="h-6 w-6 text-primary" />
               </div>
             </div>
-            <p className="text-sm font-medium">Check your inbox</p>
-            <p className="text-xs text-muted-foreground">If an account exists, we've sent a reset link.</p>
+            <p className="text-sm font-medium">Password reset unavailable</p>
+            <p className="text-xs text-muted-foreground">Self-hosted password reset is not yet implemented. Contact your team admin to reset your password manually.</p>
             <Link to="/login" className="block text-xs text-primary hover:underline">Back to sign in</Link>
           </div>
         ) : (

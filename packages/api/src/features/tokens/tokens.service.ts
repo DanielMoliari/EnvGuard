@@ -1,5 +1,5 @@
 import { AppError } from "../../errors/AppError.js";
-import { generateToken } from "../../lib/crypto.js";
+import { generateToken, hashToken } from "../../lib/crypto.js";
 import { prisma } from "../../lib/prisma.js";
 import { writeAuditLog } from "../../middleware/auditLogger.js";
 
@@ -22,7 +22,7 @@ export async function createToken(
   const expiresAt = data.expiresIn ? new Date(Date.now() + data.expiresIn * 1000) : undefined;
 
   const token = await prisma.personalAccessToken.create({
-    data: { userId, name: data.name, tokenHash: rawToken, expiresAt },
+    data: { userId, name: data.name, tokenHash: hashToken(rawToken), expiresAt },
     select: { id: true, name: true, expiresAt: true, createdAt: true },
   });
 

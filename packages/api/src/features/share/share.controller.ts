@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { z } from "zod";
 
 import { createShareLinkSchema, accessShareLinkSchema, revokeLinkSchema } from "./share.validation.js";
 import * as shareService from "./share.service.js";
@@ -26,8 +27,18 @@ export async function accessShareLink(req: Request, res: Response, next: NextFun
 export async function revokeShareLink(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { params } = revokeLinkSchema.parse({ params: req.params });
-    await shareService.revokeShareLink(params.linkId, req.user!.id, req.auditIp);
+    await shareService.revokeShareLink(params.linkId, req.user!.id);
     res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listShareLinks(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { environmentId } = z.object({ environmentId: z.string().cuid() }).parse(req.query);
+    const links = await shareService.listShareLinks(environmentId, req.user!.id);
+    res.json(links);
   } catch (err) {
     next(err);
   }

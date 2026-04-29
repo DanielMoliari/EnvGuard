@@ -8,8 +8,8 @@ export function useTeamMembers() {
   return useQuery({
     queryKey: ["team-members", team?.id],
     queryFn: async () => {
-      const { data } = await api.get<TeamMember[]>(`/teams/${team!.id}/members`);
-      return data;
+      const { data } = await api.get<{ members: TeamMember[] }>(`/teams/${team!.id}`);
+      return data.members;
     },
     enabled: !!team?.id,
   });

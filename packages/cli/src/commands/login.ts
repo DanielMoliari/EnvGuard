@@ -38,16 +38,22 @@ async function loginWithPat(token: string): Promise<void> {
   const spinner = ora("Verifying token…").start();
   try {
     writeConfig({ token });
-    const me = await api.get<{ user: { id: string; email: string; name: string }; team: { id: string; slug: string; name: string } }>("/auth/me");
+    const me = await api.get<{
+      id: string;
+      email: string;
+      name: string;
+      team: { id: string; slug: string; name: string } | null;
+    }>("/auth/me");
+    if (!me.team) throw new Error("No team associated with this account");
     writeConfig({
       token,
-      userId: me.user.id,
-      userEmail: me.user.email,
-      userName: me.user.name,
+      userId: me.id,
+      userEmail: me.email,
+      userName: me.name,
       teamId: me.team.id,
       teamSlug: me.team.slug,
     });
-    spinner.succeed(`Authenticated as ${chalk.bold(me.user.name)} (${me.user.email})`);
+    spinner.succeed(`Authenticated as ${chalk.bold(me.name)} (${me.email})`);
   } catch (err) {
     spinner.fail("Token verification failed");
     throw err;

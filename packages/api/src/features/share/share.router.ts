@@ -4,14 +4,16 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { shareLinkRateLimiter } from "../../middleware/rateLimiter.js";
 import * as shareController from "./share.controller.js";
 
-const router = Router();
+// Authenticated management router — mounted at /share-links
+export const shareLinksRouter = Router();
+shareLinksRouter.use(authenticate);
+shareLinksRouter.get("/", shareController.listShareLinks);
+shareLinksRouter.post("/", shareController.createShareLink);
+shareLinksRouter.delete("/:linkId", shareController.revokeShareLink);
 
-// Public — no auth required
-router.get("/:token", shareLinkRateLimiter, shareController.accessShareLink);
-router.post("/:token", shareLinkRateLimiter, shareController.accessShareLink);
+// Public access router — mounted at /share
+export const sharePublicRouter = Router();
+sharePublicRouter.get("/:token", shareLinkRateLimiter, shareController.accessShareLink);
+sharePublicRouter.post("/:token", shareLinkRateLimiter, shareController.accessShareLink);
 
-// Authenticated — manage own links
-router.post("/", authenticate, shareController.createShareLink);
-router.delete("/:linkId", authenticate, shareController.revokeShareLink);
-
-export default router;
+export default shareLinksRouter;

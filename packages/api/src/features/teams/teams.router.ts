@@ -8,6 +8,7 @@ router.use(authenticate);
 
 router.post("/", teamsController.createTeam);
 router.get("/:teamId", requireTeamMember(), teamsController.getTeam);
+router.get("/:teamId/members", requireTeamMember(), teamsController.getTeamMembers);
 router.post("/:teamId/members", requireAdmin(), teamsController.inviteMember);
 router.patch("/:teamId/members/:userId", requireAdmin(), teamsController.updateMemberRole);
 router.delete("/:teamId/members/:userId", requireAdmin(), teamsController.removeMember);

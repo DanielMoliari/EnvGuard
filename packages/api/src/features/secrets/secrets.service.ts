@@ -3,7 +3,11 @@ import { encrypt, decrypt } from "../../lib/crypto.js";
 import { prisma } from "../../lib/prisma.js";
 import { writeAuditLog } from "../../middleware/auditLogger.js";
 
-const masterKey = () => process.env["MASTER_ENCRYPTION_KEY"] ?? "dev-key-replace-in-production-32ch";
+const masterKey = () => {
+  const key = process.env["MASTER_ENCRYPTION_KEY"];
+  if (!key) throw new Error("MASTER_ENCRYPTION_KEY environment variable is required");
+  return key;
+};
 
 async function resolveTeamId(envId: string): Promise<string> {
   const env = await prisma.environment.findUnique({
@@ -110,6 +114,56 @@ export async function deleteSecret(envId: string, secretId: string, userId: stri
     { teamId, userId, action: "SECRET_DELETED", resource: `secret:${secretId}`, details: { key: secret.key } },
     ip,
   );
+}
+
+export async function bulkUpsertSecrets(
+  envId: string,
+  secrets: Array<{ key: string; value: string }>,
+  userId: string,
+  ip?: string,
+) {
+  const env = await prisma.environment.findUnique({ where: { id: envId } });
+  if (!env) throw AppError.notFound("Environment");
+
+  const teamId = await resolveTeamId(envId);
+  let count = 0;
+
+  for (const { key, value } of secrets) {
+    const { encryptedValue, iv } = encrypt(value, masterKey());
+    const existing = await prisma.secret.findUnique({
+      where: { environmentId_key: { environmentId: envId, key } },
+    });
+
+    if (existing) {
+      await prisma.$transaction(async (tx) => {
+        await tx.secretVersion.create({
+          data: {
+            secretId: existing.id,
+            encryptedValue: existing.encryptedValue,
+            iv: existing.iv,
+            version: existing.version,
+            changedBy: userId,
+          },
+        });
+        await tx.secret.update({
+          where: { id: existing.id },
+          data: { encryptedValue, iv, version: existing.version + 1, updatedBy: userId },
+        });
+      });
+    } else {
+      await prisma.secret.create({
+        data: { environmentId: envId, key, encryptedValue, iv, updatedBy: userId },
+      });
+    }
+    count++;
+  }
+
+  await writeAuditLog(
+    { teamId, userId, action: "SECRET_CREATED", resource: `environment:${envId}`, details: { count } },
+    ip,
+  );
+
+  return { count };
 }
 
 export async function getSecretVersions(envId: string, secretId: string) {
