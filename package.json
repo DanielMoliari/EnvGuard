@@ -19,7 +19,7 @@
     "clean": "pnpm --recursive run clean && rm -rf node_modules"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/engines", "esbuild", "prisma"]
+    "onlyBuiltDependencies": ["@prisma/engines", "esbuild", "prisma", "bcrypt"]
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.0.0",
