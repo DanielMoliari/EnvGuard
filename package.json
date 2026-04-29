@@ -18,6 +18,9 @@
     "typecheck": "pnpm --recursive run typecheck",
     "clean": "pnpm --recursive run clean && rm -rf node_modules"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/engines", "esbuild", "prisma"]
+  },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",

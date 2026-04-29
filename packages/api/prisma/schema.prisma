@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum TeamRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum AuditAction {
+  SECRET_CREATED
+  SECRET_UPDATED
+  SECRET_DELETED
+  SECRET_ACCESSED
+  ENVIRONMENT_CREATED
+  ENVIRONMENT_DELETED
+  PROJECT_CREATED
+  PROJECT_DELETED
+  MEMBER_INVITED
+  MEMBER_REMOVED
+  MEMBER_ROLE_CHANGED
+  TOKEN_CREATED
+  TOKEN_REVOKED
+  SHARE_LINK_CREATED
+  SHARE_LINK_ACCESSED
+  USER_LOGIN
+  USER_LOGOUT
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teamMemberships TeamMember[]
+  auditLogs       AuditLog[]
+  secretVersions  SecretVersion[]
+  accessTokens    PersonalAccessToken[]
+  shareLinks      ShareLink[]
+  refreshTokens   RefreshToken[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  TeamMember[]
+  projects Project[]
+  auditLog AuditLog[]
+
+  @@index([slug])
+  @@map("teams")
+}
+
+model TeamMember {
+  userId   String
+  teamId   String
+  role     TeamRole @default(VIEWER)
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([userId, teamId])
+  @@map("team_members")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  teamId    String
+  name      String
+  slug      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  environments Environment[]
+
+  @@unique([teamId, slug])
+  @@index([teamId])
+  @@map("projects")
+}
+
+model Environment {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  secrets    Secret[]
+  shareLinks ShareLink[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("environments")
+}
+
+model Secret {
+  id             String   @id @default(cuid())
+  environmentId  String
+  key            String
+  encryptedValue String
+  iv             String
+  version        Int      @default(1)
+  updatedBy      String
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+
+  environment Environment   @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  versions    SecretVersion[]
+
+  @@unique([environmentId, key])
+  @@index([environmentId])
+  @@map("secrets")
+}
+
+model SecretVersion {
+  id             String   @id @default(cuid())
+  secretId       String
+  encryptedValue String
+  iv             String
+  version        Int
+  changedBy      String
+  changedAt      DateTime @default(now())
+
+  secret        Secret @relation(fields: [secretId], references: [id], onDelete: Cascade)
+  changedByUser User   @relation(fields: [changedBy], references: [id])
+
+  @@index([secretId])
+  @@map("secret_versions")
+}
+
+model AuditLog {
+  id        String      @id @default(cuid())
+  teamId    String
+  userId    String
+  action    AuditAction
+  resource  String
+  details   Json?
+  ip        String?
+  createdAt DateTime    @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([teamId, createdAt])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model PersonalAccessToken {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("personal_access_tokens")
+}
+
+model ShareLink {
+  id            String    @id @default(cuid())
+  environmentId String
+  createdBy     String
+  token         String    @unique @default(cuid())
+  pinHash       String?
+  expiresAt     DateTime?
+  accessCount   Int       @default(0)
+  maxAccesses   Int?
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  creator     User        @relation(fields: [createdBy], references: [id])
+
+  @@index([token])
+  @@index([environmentId])
+  @@map("share_links")
+}
