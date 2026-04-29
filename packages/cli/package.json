@@ -1,24 +1,46 @@
 {
-  "name": "@envguard/cli",
-  "version": "0.0.1",
-  "private": true,
+  "name": "envguard",
+  "version": "0.1.0",
+  "description": "CLI for EnvGuard — encrypted environment variable manager",
+  "license": "MIT",
   "type": "module",
   "bin": {
-    "envguard": "dist/index.js"
+    "envguard": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsup",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
+    "chalk": "^5.6.2",
     "commander": "^12.1.0",
+    "open": "^10.2.0",
+    "ora": "^8.2.0",
     "zod": "^3.23.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "tsup": "^8.5.1",
     "tsx": "^4.19.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "env",
+    "secrets",
+    "dotenv",
+    "cli",
+    "envguard"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/envguard"
   }
 }
