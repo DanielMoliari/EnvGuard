@@ -11,10 +11,10 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: parseInt(process.env["VITE_PORT"] ?? "65201", 10),
     proxy: {
       "/api": {
-        target: "http://localhost:3000",
+        target: `http://localhost:${process.env["PORT"] ?? "64840"}`,
         changeOrigin: true,
       },
     },

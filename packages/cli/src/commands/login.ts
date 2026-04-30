@@ -17,7 +17,7 @@ export function loginCommand(): Command {
   cmd
     .description("Authenticate with EnvGuard")
     .option("--token <pat>", "authenticate with a Personal Access Token")
-    .option("--url <url>", "EnvGuard server URL (default: http://localhost:3000)")
+    .option("--url <url>", "EnvGuard server URL (default: http://localhost:64840)")
     .action(async (opts: { token?: string; url?: string }) => {
       try {
         if (opts.url) writeConfig({ apiUrl: opts.url });
