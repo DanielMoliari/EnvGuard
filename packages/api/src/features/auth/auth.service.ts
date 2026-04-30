@@ -60,16 +60,18 @@ export async function loginUser(input: LoginInput, ip?: string) {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, name: user.name });
   const refreshToken = await createRefreshToken(user.id);
 
-  await writeAuditLog(
-    { teamId: "system", userId: user.id, action: "USER_LOGIN", resource: `user:${user.id}` },
-    ip,
-  );
-
   const membership = await prisma.teamMember.findFirst({
     where: { userId: user.id },
     orderBy: { joinedAt: "asc" },
     include: { team: { select: { id: true, slug: true, name: true } } },
   });
+
+  if (membership) {
+    await writeAuditLog(
+      { teamId: membership.teamId, userId: user.id, action: "USER_LOGIN", resource: `user:${user.id}` },
+      ip,
+    );
+  }
 
   return {
     user: { id: user.id, email: user.email, name: user.name },
@@ -98,10 +100,18 @@ export async function logoutUser(rawToken: string, userId: string, ip?: string) 
     data: { revokedAt: new Date() },
   });
 
-  await writeAuditLog(
-    { teamId: "system", userId, action: "USER_LOGOUT", resource: `user:${userId}` },
-    ip,
-  );
+  const membership = await prisma.teamMember.findFirst({
+    where: { userId },
+    orderBy: { joinedAt: "asc" },
+    select: { teamId: true },
+  });
+
+  if (membership) {
+    await writeAuditLog(
+      { teamId: membership.teamId, userId, action: "USER_LOGOUT", resource: `user:${userId}` },
+      ip,
+    );
+  }
 }
 
 export async function getMe(userId: string) {

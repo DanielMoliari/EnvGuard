@@ -26,10 +26,18 @@ export async function createToken(
     select: { id: true, name: true, expiresAt: true, createdAt: true },
   });
 
-  await writeAuditLog(
-    { teamId: "system", userId, action: "TOKEN_CREATED", resource: `token:${token.id}`, details: { name: data.name } },
-    ip,
-  );
+  const membership = await prisma.teamMember.findFirst({
+    where: { userId },
+    orderBy: { joinedAt: "asc" },
+    select: { teamId: true },
+  });
+
+  if (membership) {
+    await writeAuditLog(
+      { teamId: membership.teamId, userId, action: "TOKEN_CREATED", resource: `token:${token.id}`, details: { name: data.name } },
+      ip,
+    );
+  }
 
   return { token: rawToken, meta: token };
 }
@@ -45,8 +53,16 @@ export async function revokeToken(userId: string, tokenId: string, ip?: string) 
     data: { revokedAt: new Date() },
   });
 
-  await writeAuditLog(
-    { teamId: "system", userId, action: "TOKEN_REVOKED", resource: `token:${tokenId}` },
-    ip,
-  );
+  const membership = await prisma.teamMember.findFirst({
+    where: { userId },
+    orderBy: { joinedAt: "asc" },
+    select: { teamId: true },
+  });
+
+  if (membership) {
+    await writeAuditLog(
+      { teamId: membership.teamId, userId, action: "TOKEN_REVOKED", resource: `token:${tokenId}` },
+      ip,
+    );
+  }
 }
