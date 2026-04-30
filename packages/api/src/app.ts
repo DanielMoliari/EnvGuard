@@ -54,6 +54,138 @@ const swaggerSpec = swaggerJsdoc({
       securitySchemes: {
         bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
       },
+      schemas: {
+        User: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            email: { type: "string" },
+            name: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        Team: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            slug: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        TeamMember: {
+          type: "object",
+          properties: {
+            userId: { type: "string" },
+            teamId: { type: "string" },
+            role: { type: "string", enum: ["ADMIN", "EDITOR", "VIEWER"] },
+            joinedAt: { type: "string", format: "date-time" },
+            user: { $ref: "#/components/schemas/User" },
+          },
+        },
+        ProjectSummary: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            slug: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            environmentCount: { type: "integer" },
+          },
+        },
+        Project: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            slug: { type: "string" },
+            teamId: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            environments: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Environment" },
+            },
+          },
+        },
+        Environment: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            order: { type: "integer" },
+            projectId: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            secretCount: { type: "integer" },
+          },
+        },
+        Secret: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            key: { type: "string" },
+            value: { type: "string" },
+            version: { type: "integer" },
+            updatedAt: { type: "string", format: "date-time" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        SecretVersion: {
+          type: "object",
+          properties: {
+            version: { type: "integer" },
+            changedAt: { type: "string", format: "date-time" },
+            changedBy: { $ref: "#/components/schemas/User" },
+          },
+        },
+        AuditEntry: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            action: { type: "string" },
+            resource: { type: "string" },
+            details: { type: "object" },
+            ip: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            user: { $ref: "#/components/schemas/User" },
+          },
+        },
+        TokenMeta: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            lastUsedAt: { type: "string", format: "date-time", nullable: true },
+            expiresAt: { type: "string", format: "date-time", nullable: true },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        ShareLink: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            token: { type: "string" },
+            hasPin: { type: "boolean" },
+            expiresAt: { type: "string", format: "date-time", nullable: true },
+            maxAccesses: { type: "integer", nullable: true },
+            accessCount: { type: "integer" },
+            createdAt: { type: "string", format: "date-time" },
+            revokedAt: { type: "string", format: "date-time", nullable: true },
+          },
+        },
+        Error: {
+          type: "object",
+          properties: {
+            error: {
+              type: "object",
+              properties: {
+                code: { type: "string" },
+                message: { type: "string" },
+                details: { type: "object" },
+              },
+            },
+          },
+        },
+      },
     },
     security: [{ bearerAuth: [] }],
   },
