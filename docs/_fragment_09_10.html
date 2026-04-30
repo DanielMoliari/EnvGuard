@@ -1,0 +1,751 @@
+<!-- ============================================================
+     SECTION 9 — Padrões de Projeto
+     ============================================================ -->
+<section id="patterns">
+  <h2 class="section-header">Padrões de Projeto</h2>
+  <p class="section-subtitle">
+    Sete padrões clássicos aplicados concretamente no codebase do EnvGuard —
+    cada um com localização exata e trecho real do código.
+  </p>
+
+  <!-- Pattern 1: Repository Pattern -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 1</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Repository Pattern <em style="font-weight:400;color:#8b8b9a;">via Prisma</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> uma classe com métodos <code>findById</code>, <code>findAll</code>,
+      <code>save</code>, <code>delete</code> que abstrai o acesso ao banco — os controllers nunca tocam
+      SQL diretamente.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> o Prisma Client <em>é</em> o repositório. Métodos como
+      <code>prisma.secret.findMany</code>, <code>prisma.secret.create</code>,
+      <code>prisma.secret.update</code> já fornecem a mesma interface limpa que o padrão propõe —
+      sem necessidade de uma camada de wrapper manual.
+      Os services são a única camada que importa <code>prisma</code>; controllers não o conhecem.
+    </p>
+    <div class="highlight-box">
+      <strong>Benefício:</strong> se trocar PostgreSQL por outro banco (ou o Prisma por outro ORM),
+      apenas os arquivos de service mudam — controllers e rotas ficam intactos.
+    </div>
+    <p style="margin-top:.75rem;font-size:.85rem;color:#8b8b9a;">
+      Localização:
+      <code>packages/api/src/lib/prisma.ts</code> (singleton) &nbsp;·&nbsp;
+      <code>packages/api/src/features/secrets/secrets.service.ts</code> (uso)
+    </p>
+    <div class="grid-2" style="margin-top:1rem;">
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">lib/prisma.ts — singleton</p>
+        <pre class="code-block"><code>// Um único cliente para toda a aplicação
+const globalForPrisma = globalThis as unknown as
+  { prisma?: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ?? createPrismaClient();
+
+if (process.env["NODE_ENV"] !== "production") {
+  globalForPrisma.prisma = prisma;
+}</code></pre>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">secrets.service.ts — listSecrets</p>
+        <pre class="code-block"><code>const secrets = await prisma.secret.findMany({
+  where: { environmentId: envId },
+  orderBy: { key: "asc" },
+});
+
+return secrets.map((s) => ({
+  id: s.id,
+  key: s.key,
+  value: decrypt(s.encryptedValue, s.iv, masterKey()),
+  version: s.version,
+  updatedBy: s.updatedBy,
+  updatedAt: s.updatedAt,
+}));</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pattern 2: Middleware Chain -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 2</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Middleware Chain <em style="font-weight:400;color:#8b8b9a;">Chain of Responsibility</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> uma sequência de handlers onde cada um processa a requisição
+      e decide chamar <code>next()</code> para continuar a cadeia ou encerrar a resposta.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> dois níveis de cadeia coexistem. A cadeia global em
+      <code>app.ts</code> prepara segurança e logging para todas as requisições.
+      A cadeia por rota em <code>routes/index.ts</code> adiciona autenticação e autorização
+      apenas onde necessário.
+    </p>
+    <div class="step-list">
+      <div><span class="tag">Global</span> <code>helmet</code> → <code>cors</code> → <code>express.json</code> → <code>pinoHttp</code> → <code>auditMiddleware</code></div>
+      <div><span class="tag">Por rota</span> <code>authenticate</code> → <code>requireRole()</code> → <code>controller</code></div>
+    </div>
+    <p style="margin-top:.75rem;font-size:.85rem;color:#8b8b9a;">
+      Localização:
+      <code>packages/api/src/app.ts</code> &nbsp;·&nbsp;
+      <code>packages/api/src/routes/index.ts</code> &nbsp;·&nbsp;
+      <code>packages/api/src/middleware/authenticate.ts</code>
+    </p>
+    <div class="grid-2" style="margin-top:1rem;">
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">app.ts — cadeia global</p>
+        <pre class="code-block"><code>app.use(helmet());
+app.use(cors({ ... }));
+app.use(express.json({ limit: "1mb" }));
+app.use(pinoHttp({ logger, ... }));
+app.use(auditMiddleware);   // injeta req.auditIp
+app.use("/api", apiRateLimiter, apiRouter);</code></pre>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">routes/index.ts — cadeia por rota</p>
+        <pre class="code-block"><code>router.patch(
+  "/projects/:projectId",
+  authenticate,             // verifica JWT/PAT
+  resolveTeamFromProject,   // hidrata teamId
+  requireEditor(),          // verifica papel
+  projectsController.updateProject,
+);</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pattern 3: Factory Function -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 3</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Factory Function <em style="font-weight:400;color:#8b8b9a;">para RBAC</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> uma função que <em>retorna</em> objetos ou funções configurados
+      de acordo com os parâmetros recebidos, em vez de duplicar código para cada variação.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> <code>requireRole("EDITOR")</code> retorna um novo middleware
+      Express configurado para aquele papel mínimo. Em vez de ter
+      <code>requireViewer</code>, <code>requireEditor</code> e <code>requireAdmin</code> como três
+      funções separadas com lógica duplicada, existe uma única fábrica. Os atalhos
+      <code>requireEditor()</code> e <code>requireAdmin()</code> são apenas aliases que chamam a fábrica.
+    </p>
+    <p style="font-size:.85rem;color:#8b8b9a;">
+      Localização: <code>packages/api/src/middleware/rbac.ts</code>
+    </p>
+    <pre class="code-block" style="margin-top:1rem;"><code>const ROLE_WEIGHT: Record&lt;TeamRole, number&gt; = {
+  ADMIN: 3,
+  EDITOR: 2,
+  VIEWER: 1,
+};
+
+export function requireRole(minimumRole: TeamRole) {
+  // Retorna um middleware novo a cada chamada
+  return async (req: Request, _res: Response, next: NextFunction): Promise&lt;void&gt; =&gt; {
+    const membership = await prisma.teamMember.findUnique({
+      where: { userId_teamId: { userId: req.user!.id, teamId: req.params["teamId"] } },
+    });
+    if (!membership) return next(AppError.forbidden());
+    if (ROLE_WEIGHT[membership.role] &lt; ROLE_WEIGHT[minimumRole]) {
+      return next(AppError.forbidden(`This action requires ${minimumRole} role or higher`));
+    }
+    req.teamMembership = { teamId: req.params["teamId"], role: membership.role };
+    next();
+  };
+}
+
+export const requireEditor = () =&gt; requireRole("EDITOR");
+export const requireAdmin  = () =&gt; requireRole("ADMIN");</code></pre>
+    <div class="highlight-box" style="margin-top:.75rem;">
+      Adicionar um papel <code>SUPERADMIN: 4</code> no futuro não requer alterar nenhuma verificação
+      existente — apenas inserir a entrada no mapa <code>ROLE_WEIGHT</code>.
+    </div>
+  </div>
+
+  <!-- Pattern 4: Strategy Pattern -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 4</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Strategy Pattern <em style="font-weight:400;color:#8b8b9a;">criptografia intercambiável</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> encapsular algoritmos em objetos separados para que possam
+      ser trocados sem alterar o código que os utiliza.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> o módulo <code>lib/crypto.ts</code> é a "estratégia".
+      Os services importam apenas <code>encrypt(value, key)</code> e <code>decrypt(enc, iv, key)</code>
+      — eles não conhecem AES, GCM, IVs, nem tags de autenticação.
+      O accessor <code>masterKey()</code> em <code>secrets.service.ts</code> é o "seletor de estratégia":
+      lê a variável de ambiente e fornece a chave para a estratégia ativa.
+      Trocar AES-256-GCM por ChaCha20 significa reescrever apenas <code>lib/crypto.ts</code>.
+    </p>
+    <p style="font-size:.85rem;color:#8b8b9a;">
+      Localização:
+      <code>packages/api/src/lib/crypto.ts</code> (estratégia) &nbsp;·&nbsp;
+      <code>packages/api/src/features/secrets/secrets.service.ts</code> (contexto)
+    </p>
+    <div class="grid-2" style="margin-top:1rem;">
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">secrets.service.ts — seletor + uso</p>
+        <pre class="code-block"><code>// Seletor da estratégia
+const masterKey = () =&gt; {
+  const key = process.env["MASTER_ENCRYPTION_KEY"];
+  if (!key) throw new Error("key required");
+  return key;
+};
+
+// Uso: o service não sabe COMO cifra
+const { encryptedValue, iv } =
+  encrypt(data.value, masterKey());</code></pre>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">lib/crypto.ts — interface pública</p>
+        <pre class="code-block"><code>// Interface que o "contexto" enxerga:
+export function encrypt(
+  plaintext: string,
+  masterKey: string,
+): EncryptResult { ... }
+
+export function decrypt(
+  encryptedValue: string,
+  iv: string,
+  masterKey: string,
+): string { ... }</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pattern 5: Observer / Event Pattern -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 5</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Observer / Event Pattern <em style="font-weight:400;color:#8b8b9a;">Audit Logging</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> quando um evento ocorre, observadores registrados são
+      notificados automaticamente — o produtor não precisa saber quem consome.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> <code>writeAuditLog</code> funciona como o observador.
+      Toda mutação bem-sucedida nos services "emite o evento" chamando-a.
+      A escolha foi <strong>síncrona</strong> (await) em vez de usar <code>EventEmitter</code> real:
+      se o processo crashar antes do evento assíncrono disparar, o log seria perdido.
+      Com <code>await</code>, ou o log persiste ou o erro é capturado e registrado no logger.
+    </p>
+    <p style="font-size:.85rem;color:#8b8b9a;">
+      Localização: chamado em
+      <code>secrets.service.ts</code>, <code>auth.service.ts</code>,
+      <code>share.service.ts</code>, <code>tokens.service.ts</code>
+    </p>
+    <div class="grid-2" style="margin-top:1rem;">
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">secrets.service.ts — createSecret</p>
+        <pre class="code-block"><code>const secret = await prisma.secret.create({
+  data: { environmentId: envId, key: data.key,
+          encryptedValue, iv, updatedBy: userId },
+});
+
+// "Evento" disparado após mutação
+await writeAuditLog({
+  teamId,
+  userId,
+  action: "SECRET_CREATED",
+  resource: `secret:${secret.id}`,
+  details: { key: data.key },
+}, ip);</code></pre>
+      </div>
+      <div>
+        <p style="font-size:.8rem;color:#8b8b9a;margin-bottom:.4rem;">middleware/auditLogger.ts — observador</p>
+        <pre class="code-block"><code>export async function writeAuditLog(
+  entry: AuditEntry,
+  ip?: string,
+): Promise&lt;void&gt; {
+  try {
+    await prisma.auditLog.create({ data: { ...entry } });
+  } catch (err) {
+    // Nunca quebra o fluxo principal
+    logger.error({ err, entry },
+      "failed to write audit log");
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pattern 6: Singleton -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 6</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Singleton <em style="font-weight:400;color:#8b8b9a;">Prisma Client</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> garantir que uma classe tenha apenas uma instância em todo
+      o processo — normalmente para recursos compartilhados como conexões.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> <code>PrismaClient</code> gerencia um pool de conexões.
+      Criar múltiplas instâncias esgotaria o pool e causaria vazamento de conexões.
+      O truque com <code>globalThis</code> resolve um problema específico de desenvolvimento:
+      o <code>tsx --watch</code> re-executa os módulos a cada hot-reload, o que criaria uma nova
+      instância a cada salvamento. Ao guardar a instância em <code>globalThis</code>
+      (que sobrevive ao re-carregamento do módulo), o singleton é preservado.
+    </p>
+    <p style="font-size:.85rem;color:#8b8b9a;">
+      Localização: <code>packages/api/src/lib/prisma.ts</code>
+    </p>
+    <pre class="code-block" style="margin-top:1rem;"><code>// globalThis sobrevive ao hot-reload do tsx; módulos comuns não
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+function createPrismaClient(): PrismaClient {
+  const pool = new Pool({ connectionString: process.env["DATABASE_URL"] });
+  const adapter = new PrismaPg(pool);
+  return new PrismaClient({ adapter });
+}
+
+// Reutiliza se já existe; cria se for a primeira vez
+export const prisma =
+  globalForPrisma.prisma ?? createPrismaClient();
+
+// Em produção não precisa: não há hot-reload
+if (process.env["NODE_ENV"] !== "production") {
+  globalForPrisma.prisma = prisma;
+}</code></pre>
+  </div>
+
+  <!-- Pattern 7: Transformer / DTO Pattern -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">Padrão 7</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Transformer / DTO Pattern <em style="font-weight:400;color:#8b8b9a;">Data Transfer Object</em></h3>
+    </div>
+    <p>
+      <strong>Definição clássica:</strong> transformar a representação interna dos dados (linha de banco)
+      em uma forma limpa e segura para transferência ao cliente — removendo campos sensíveis e
+      adicionando campos calculados.
+    </p>
+    <p>
+      <strong>No EnvGuard:</strong> nenhum service retorna linhas brutas do Prisma.
+      O exemplo mais crítico é <code>listSecrets</code>: o registro no banco armazena
+      <code>encryptedValue</code> e <code>iv</code> — campos que jamais devem chegar ao cliente.
+      O <code>.map()</code> decifra o valor e constrói um objeto novo sem esses campos.
+    </p>
+    <div class="highlight-box">
+      Os campos <code>encryptedValue</code> e <code>iv</code> existem em <strong>nenhum</strong>
+      endpoint da API. O Transformer garante isso em tempo de execução, não por policy.
+    </div>
+    <p style="font-size:.85rem;color:#8b8b9a;margin-top:.75rem;">
+      Localização: <code>packages/api/src/features/secrets/secrets.service.ts</code> — <code>listSecrets</code>
+    </p>
+    <pre class="code-block" style="margin-top:1rem;"><code>// Linha bruta do banco:
+// { id, environmentId, key, encryptedValue, iv, version, updatedBy, updatedAt, ... }
+
+return secrets.map((s) =&gt; ({
+  id: s.id,
+  key: s.key,
+  value: decrypt(s.encryptedValue, s.iv, masterKey()), // descriptografa inline
+  version: s.version,
+  updatedBy: s.updatedBy,
+  updatedAt: s.updatedAt,
+  createdAt: s.createdAt,
+  // encryptedValue: OMITIDO
+  // iv: OMITIDO
+}));</code></pre>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECTION 10 — Código em Destaque
+     ============================================================ -->
+<section id="code-highlights">
+  <h2 class="section-header">Código em Destaque</h2>
+  <p class="section-subtitle">
+    Sete trechos reais do codebase — com explicação linha a linha das decisões técnicas.
+  </p>
+
+  <!-- Highlight 1 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">1</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Login com Tempo Constante</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">auth.service.ts — loginUser</span>
+    </div>
+    <pre class="code-block"><code>const user = await prisma.user.findUnique({ where: { email: input.email } });
+
+// Comparação em tempo constante mesmo quando o usuário não existe
+const hash = user?.passwordHash ?? "$2b$12$invalidhashfortimingnormalization";
+const valid = await bcrypt.compare(input.password, hash);
+
+if (!user || !valid) {
+  throw AppError.unauthorized("Invalid email or password");
+}</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong>O problema sem o hash falso:</strong> usuários inexistentes retornam imediatamente
+        (sem bcrypt). Usuários existentes esperam ~100 ms para o bcrypt. Um atacante consegue
+        enumerar e-mails válidos <em>medindo o tempo de resposta</em> — timing attack.
+      </div>
+      <div>
+        <strong><code>?? "$2b$12$invalidhashfortimingnormalization"</code>:</strong> quando o usuário
+        não existe, <code>bcrypt.compare</code> ainda executa contra esse hash inválido.
+        O tempo total permanece ~100 ms em ambos os casos.
+      </div>
+      <div>
+        <strong><code>if (!user || !valid)</code>:</strong> a condição sempre checa as duas variáveis.
+        O JavaScript não faz short-circuit antes do <code>await bcrypt.compare</code>
+        porque a espera já aconteceu — a guarda protege contra lógica invertida futura.
+      </div>
+      <div>
+        <strong>Mensagem genérica:</strong> "Invalid email or password" não revela se o e-mail
+        existe — impede user enumeration também pela resposta textual.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 2 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">2</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Rotação de Refresh Token</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">middleware/authenticate.ts — rotateRefreshToken</span>
+    </div>
+    <pre class="code-block"><code>const record = await prisma.refreshToken.findUnique({
+  where: { tokenHash: hashToken(rawToken) },
+  include: { user: true },
+});
+
+// revokedAt já definido = token já foi rotacionado → possível replay ou roubo
+if (!record || record.revokedAt || record.expiresAt &lt; new Date()) {
+  return null;
+}
+
+// Revoga o token atual (uso único)
+await prisma.refreshToken.update({
+  where: { id: record.id },
+  data: { revokedAt: new Date() },
+});
+
+// Emite token novo
+const newRaw = generateToken(32);
+const expiresAt = new Date(Date.now() + REFRESH_EXPIRES_IN_MS);
+await prisma.refreshToken.create({
+  data: { userId: record.userId, tokenHash: hashToken(newRaw), expiresAt },
+});
+
+return { userId: record.userId, newRefreshToken: newRaw };</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong><code>!record</code>:</strong> token não existe no banco — nunca foi emitido ou já foi
+        apagado. Retorna <code>null</code> imediatamente.
+      </div>
+      <div>
+        <strong><code>record.revokedAt</code>:</strong> este é o caso mais importante. Se
+        <code>revokedAt</code> está definido, alguém <em>já usou este token antes</em>. Apresentá-lo
+        novamente significa ou replay (atacante capturou a requisição) ou roubo do token.
+        O sistema retorna <code>null</code> — forçando novo login.
+      </div>
+      <div>
+        <strong><code>record.expiresAt &lt; new Date()</code>:</strong> token expirado por tempo
+        (7 dias). Mesmo válido criptograficamente, é rejeitado.
+      </div>
+      <div>
+        <strong>Rotação:</strong> sempre revoga o antigo <em>e</em> cria um novo. Refresh tokens são
+        de uso único — cada chamada a <code>/auth/refresh</code> consome um e produz outro.
+        Tokens nunca são reutilizados.
+      </div>
+      <div>
+        <strong><code>hashToken(rawToken)</code>:</strong> o raw token nunca é persistido.
+        Apenas o hash SHA-256 vai ao banco — se o banco vazar, os tokens continuam inutilizáveis.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 3 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">3</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Transação de Atualização de Secret</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">secrets.service.ts — updateSecret</span>
+    </div>
+    <pre class="code-block"><code>const updated = await prisma.$transaction(async (tx) =&gt; {
+  // 1. Salva o valor ATUAL como versão histórica (snapshot antes da mudança)
+  await tx.secretVersion.create({
+    data: {
+      secretId: secret.id,
+      encryptedValue: secret.encryptedValue,  // valor antigo
+      iv: secret.iv,                          // iv do valor antigo
+      version: secret.version,               // número da versão antiga
+      changedBy: userId,
+    },
+  });
+
+  // 2. Aplica o novo valor no registro principal
+  return tx.secret.update({
+    where: { id: secretId },
+    data: {
+      encryptedValue: newEncrypted,
+      iv: newIv,
+      version: secret.version + 1,
+      updatedBy: userId,
+    },
+  });
+});</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong>Ordem importa:</strong> o <code>secretVersion.create</code> acontece
+        <em>antes</em> do <code>secret.update</code> na mesma transação. Isso garante que o histórico
+        sempre contém o valor anterior — padrão snapshot-before-change.
+      </div>
+      <div>
+        <strong>Atomicidade:</strong> se o <code>secret.update</code> falhar (constraint, network),
+        o <code>secretVersion</code> também é revertido. Nunca existirá um registro de versão
+        órfão sem o secret atualizado correspondente.
+      </div>
+      <div>
+        <strong><code>version + 1</code>:</strong> o número de versão é monotonicamente crescente.
+        A versão atual vive em <code>secret.version</code>; o histórico completo em
+        <code>secretVersion</code>. Consultar o histórico ordena por <code>version DESC</code>.
+      </div>
+      <div>
+        <strong>Criptografia no histórico:</strong> versões antigas são armazenadas criptografadas
+        (<code>encryptedValue</code> + <code>iv</code> próprios do valor antigo). O histórico é tão
+        seguro quanto o valor atual.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 4 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">4</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">RBAC via Factory Function</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">middleware/rbac.ts — requireRole</span>
+    </div>
+    <pre class="code-block"><code>const ROLE_WEIGHT: Record&lt;TeamRole, number&gt; = {
+  ADMIN: 3,
+  EDITOR: 2,
+  VIEWER: 1,
+};
+
+export function requireRole(minimumRole: TeamRole) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise&lt;void&gt; =&gt; {
+    const membership = await prisma.teamMember.findUnique({
+      where: { userId_teamId: { userId: req.user!.id, teamId: req.params["teamId"] } },
+    });
+
+    if (!membership) return next(AppError.forbidden());
+
+    if (ROLE_WEIGHT[membership.role] &lt; ROLE_WEIGHT[minimumRole]) {
+      return next(AppError.forbidden(`This action requires ${minimumRole} role or higher`));
+    }
+
+    req.teamMembership = { teamId: req.params["teamId"], role: membership.role };
+    next();
+  };
+}
+
+export const requireEditor = () =&gt; requireRole("EDITOR");
+export const requireAdmin  = () =&gt; requireRole("ADMIN");</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong>Comparação por peso:</strong> <code>ROLE_WEIGHT[membership.role] &lt; ROLE_WEIGHT[minimumRole]</code>
+        permite hierarquia sem switch/case. ADMIN passa em qualquer check; VIEWER falha em EDITOR.
+      </div>
+      <div>
+        <strong>Extensibilidade:</strong> adicionar <code>SUPERADMIN: 4</code> requer apenas uma linha
+        no mapa — todos os <code>requireRole</code> existentes funcionam corretamente sem alteração.
+      </div>
+      <div>
+        <strong>Legibilidade nas rotas:</strong> <code>router.post("/", authenticate, requireEditor(), controller.create)</code>
+        é auto-documentado — o papel mínimo está explícito na definição da rota.
+      </div>
+      <div>
+        <strong><code>req.teamMembership</code>:</strong> o middleware não só autoriza mas também
+        injeta os dados de membership no request — controllers podem ler o papel sem novo query.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 5 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">5</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">AES-256-GCM Encrypt</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">lib/crypto.ts — encrypt</span>
+    </div>
+    <pre class="code-block"><code>export function encrypt(plaintext: string, masterKey: string): EncryptResult {
+  const key = deriveKey(masterKey);           // PBKDF2 — 100.000 iterações
+  const iv = randomBytes(IV_BYTES);           // 12 bytes aleatórios — novo a cada chamada
+  const cipher = createCipheriv(ALGORITHM, key, iv);
+
+  const ciphertext = Buffer.concat([
+    cipher.update(plaintext, "utf8"),
+    cipher.final(),                           // finaliza o bloco e prepara a auth tag
+  ]);
+  const authTag = cipher.getAuthTag();        // 16 bytes — integridade GCM (deve vir após final)
+
+  // Layout: [authTag (16 bytes)][ciphertext (N bytes)]
+  const combined = Buffer.concat([authTag, ciphertext]);
+
+  return {
+    encryptedValue: combined.toString("hex"),
+    iv: iv.toString("hex"),
+  };
+}</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong><code>randomBytes(IV_BYTES)</code> por chamada:</strong> cada criptografia gera um IV
+        diferente. O mesmo plaintext criptografado duas vezes produz dois ciphertexts distintos —
+        não é possível detectar que o valor não mudou analisando os dados do banco.
+      </div>
+      <div>
+        <strong><code>cipher.getAuthTag()</code> após <code>cipher.final()</code>:</strong> o GCM
+        computa a auth tag sobre a mensagem completa. Ela só fica disponível após
+        <code>final()</code> finalizar o processamento. Chamar antes retorna tag inválida.
+      </div>
+      <div>
+        <strong>Layout <code>[authTag][ciphertext]</code>:</strong> concatenar a tag no início
+        simplifica o split no decrypt: os primeiros 16 bytes são sempre a auth tag,
+        o restante é o ciphertext — sem necessidade de delimitador ou comprimento adicional.
+      </div>
+      <div>
+        <strong>GCM = confidencialidade + integridade:</strong> se qualquer bit do ciphertext for
+        alterado (ataque de adulteração), o <code>decipher.final()</code> lança exceção antes de
+        retornar qualquer dado.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 6 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">6</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">resolveTeamFromProject — Bridging Middleware</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">routes/index.ts — resolveTeamFromProject</span>
+    </div>
+    <pre class="code-block"><code>// RBAC lê req.params.teamId, mas rotas standalone /projects/:projectId
+// não carregam teamId na URL — o cliente web navega por projectId diretamente.
+async function resolveTeamFromProject(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise&lt;void&gt; {
+  try {
+    const projectId = req.params["projectId"];
+    if (!projectId) return next();
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { teamId: true },       // apenas o campo necessário
+    });
+    if (project) req.params["teamId"] = project.teamId;  // injeta para o RBAC
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Uso na rota — o teamId chega implícito via middleware:
+router.get(
+  "/projects/:projectId",
+  authenticate,
+  resolveTeamFromProject,     // hidrata teamId
+  requireTeamMember(),        // RBAC usa req.params.teamId
+  projectsController.getProject,
+);</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong>O problema:</strong> <code>requireRole</code> lê <code>req.params.teamId</code>.
+        Rotas aninhadas como <code>/teams/:teamId/projects/:id</code> o fornecem naturalmente.
+        Rotas diretas como <code>/projects/:projectId</code> não — o cliente não precisa conhecer
+        o teamId para navegar por projeto.
+      </div>
+      <div>
+        <strong>A solução:</strong> um único query ao banco hidrata <code>req.params.teamId</code>
+        antes do RBAC executar. O RBAC não sabe (nem precisa saber) de onde o teamId veio.
+      </div>
+      <div>
+        <strong><code>select: { teamId: true }</code>:</strong> Prisma traz apenas o campo necessário —
+        sem carregar o projeto completo com todos os seus relacionamentos.
+      </div>
+      <div>
+        <strong>Separação de responsabilidades:</strong> o RBAC continua genérico e reutilizável;
+        a resolução de contexto fica num middleware dedicado, facilmente testável de forma isolada.
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlight 7 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
+      <span class="tag">7</span>
+      <h3 style="margin:0;font-size:1.1rem;font-weight:600;">Parser de .env Customizado</h3>
+      <span style="font-size:.8rem;color:#8b8b9a;margin-left:auto;font-family:'JetBrains Mono',monospace;">cli/src/lib/dotenv.ts — parseDotEnv + serializeDotEnv + diffEnvs</span>
+    </div>
+    <pre class="code-block"><code>export function parseDotEnv(content: string): EnvEntry[] {
+  return content
+    .split("\n")
+    .flatMap((line) =&gt; {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) return [];  // linhas em branco e comentários
+      const eq = trimmed.indexOf("=");                    // primeiro "=" — o valor pode conter "="
+      if (eq &lt; 0) return [];                              // linha sem "=" é ignorada
+      const key = trimmed.slice(0, eq).trim();
+      const raw = trimmed.slice(eq + 1).trim();
+      const value = raw.match(/^["'](.*)["']$/s)?.[1] ?? raw;  // remove aspas se presentes (flag s = multiline)
+      return key ? [{ key, value }] : [];
+    });
+}
+
+export function serializeDotEnv(entries: EnvEntry[]): string {
+  return entries
+    .map(({ key, value }) =&gt; {
+      const needsQuotes =
+        value.includes("\n") || value.includes('"') || /\s/.test(value);
+      const escaped = needsQuotes
+        ? `"${value.replace(/"/g, '\\"')}"` : value;
+      return `${key}=${escaped}`;
+    })
+    .join("\n") + "\n";
+}
+
+export function diffEnvs(left: EnvEntry[], right: EnvEntry[]) {
+  const leftMap  = new Map(left.map((e)  =&gt; [e.key, e.value]));
+  const rightMap = new Map(right.map((e) =&gt; [e.key, e.value]));
+  // ... retorna { added, removed, changed, unchanged }
+}</code></pre>
+    <div class="step-list" style="margin-top:1rem;">
+      <div>
+        <strong>Por que não usar o pacote <code>dotenv</code>:</strong> o pacote padrão só parseia.
+        A CLI precisa das três operações: <em>parse</em> (pull do servidor), <em>serialize</em>
+        (escrever o <code>.env</code> local) e <em>diff</em> (mostrar o que mudaria antes de push/pull).
+        Implementar as três internamente elimina uma dependência e mantém o comportamento coeso.
+      </div>
+      <div>
+        <strong><code>trimmed.indexOf("=")</code> em vez de <code>split("=")</code>:</strong>
+        <code>split</code> quebraria valores como <code>DATABASE_URL=postgres://host:5432/db?ssl=true</code>
+        em múltiplas partes. <code>indexOf</code> encontra apenas o primeiro <code>=</code> —
+        o restante é tratado como valor inteiro.
+      </div>
+      <div>
+        <strong><code>/^["'](.*)["']$/s</code> com flag <code>s</code>:</strong> a flag <em>dotAll</em>
+        faz <code>.</code> capturar também newlines — suporta valores multilinha entre aspas
+        como certificados PEM.
+      </div>
+      <div>
+        <strong><code>serializeDotEnv</code> cita valores com espaço, newline ou aspas:</strong>
+        valores simples ficam sem aspas (mais legível); valores complexos são envolvidos em aspas
+        duplas com escaping de <code>"</code> internos.
+      </div>
+      <div>
+        <strong><code>diffEnvs</code> com Maps:</strong> a comparação O(n) usa dois Maps para
+        lookup O(1). Keys são ordenadas antes do loop — o diff sempre apresenta os resultados
+        em ordem alfabética, independentemente da ordem no arquivo.
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,811 @@
+<!-- ═══════════════════════════════════════════════════
+     SECTION 5 — Criptografia
+════════════════════════════════════════════════════ -->
+<section id="cryptography" style="
+  background: #0f0f10;
+  color: #e2e8f0;
+  font-family: 'Inter', sans-serif;
+  padding: 72px 48px;
+  min-height: 100vh;
+  box-sizing: border-box;
+">
+
+  <style>
+    /* ── shared design tokens ─────────────────────────── */
+    #cryptography, #authentication {
+      --bg:        #0f0f10;
+      --surface:   #131316;
+      --surface-2: #18181c;
+      --border:    #1f1f22;
+      --border-hi: #2d2d34;
+      --accent:    #5e6ad2;
+      --accent-lo: rgba(94,106,210,.12);
+      --accent-mid:rgba(94,106,210,.22);
+      --text:      #e2e8f0;
+      --text-muted:#94a3b8;
+      --text-dim:  #64748b;
+      --green:     #4ade80;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+      --mono:      'JetBrains Mono', monospace;
+    }
+
+    /* ── typography ───────────────────────────────────── */
+    .section-header {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .section-subtitle {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+    .section-lead {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 640px;
+      line-height: 1.65;
+      margin-bottom: 52px;
+    }
+
+    /* ── cards ────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 26px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-body {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* ── tags ─────────────────────────────────────────── */
+    .tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      color: var(--text-muted);
+      background: var(--surface-2);
+      font-family: var(--mono);
+    }
+    .tag-accent {
+      border-color: var(--accent-mid);
+      color: var(--accent);
+      background: var(--accent-lo);
+    }
+    .tag-green {
+      border-color: rgba(74,222,128,.25);
+      color: var(--green);
+      background: rgba(74,222,128,.08);
+    }
+    .tag-red {
+      border-color: rgba(248,113,113,.25);
+      color: var(--red);
+      background: rgba(248,113,113,.08);
+    }
+    .tag-yellow {
+      border-color: rgba(251,191,36,.25);
+      color: var(--yellow);
+      background: rgba(251,191,36,.08);
+    }
+
+    /* ── grids ────────────────────────────────────────── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* ── code block ───────────────────────────────────── */
+    .code-block {
+      background: #0a0a0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: #c9d1d9;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code-block .c-comment  { color: #4b5563; }
+    .code-block .c-keyword  { color: #818cf8; }
+    .code-block .c-fn       { color: #a5b4fc; }
+    .code-block .c-string   { color: #86efac; }
+    .code-block .c-number   { color: #fbbf24; }
+    .code-block .c-const    { color: #c084fc; }
+    .code-block .c-type     { color: #67e8f9; }
+
+    /* ── highlight box ────────────────────────────────── */
+    .highlight-box {
+      border: 1px solid var(--accent-mid);
+      background: var(--accent-lo);
+      border-radius: 10px;
+      padding: 18px 22px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    .highlight-box strong {
+      color: #fff;
+    }
+    .highlight-box.warn {
+      border-color: rgba(251,191,36,.3);
+      background: rgba(251,191,36,.07);
+    }
+    .highlight-box.danger {
+      border-color: rgba(248,113,113,.3);
+      background: rgba(248,113,113,.07);
+    }
+    .highlight-box.good {
+      border-color: rgba(74,222,128,.25);
+      background: rgba(74,222,128,.07);
+    }
+
+    /* ── step list ────────────────────────────────────── */
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .step-list li .step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-lo);
+      border: 1px solid var(--accent-mid);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .step-list li strong {
+      color: #fff;
+    }
+
+    /* ── table ────────────────────────────────────────── */
+    .table-wrapper {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-wrapper table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .table-wrapper thead tr {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .table-wrapper th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .table-wrapper td {
+      padding: 11px 16px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.55;
+    }
+    .table-wrapper tr:last-child td {
+      border-bottom: none;
+    }
+    .table-wrapper td strong {
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* ── divider ──────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── blob diagram ─────────────────────────────────── */
+    .blob-diagram {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: #94a3b8;
+      background: #0a0a0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      white-space: pre;
+    }
+    .blob-diagram .bd-label  { color: #818cf8; }
+    .blob-diagram .bd-byte   { color: #fbbf24; }
+    .blob-diagram .bd-title  { color: #e2e8f0; font-weight: 700; }
+    .blob-diagram .bd-green  { color: #4ade80; }
+    .blob-diagram .bd-dim    { color: #4b5563; }
+
+    /* ── ascii-diagram (auth flow) ────────────────────── */
+    .ascii-diagram {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.7;
+      color: #94a3b8;
+      background: #0a0a0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      white-space: pre;
+      overflow-x: auto;
+    }
+  </style>
+
+  <!-- header -->
+  <div class="section-header">05 — Criptografia</div>
+  <div class="section-subtitle">AES-256-GCM<br>de ponta a ponta</div>
+  <p class="section-lead">
+    Cada secret é cifrado individualmente no servidor antes de tocar o banco.
+    Sem chave mestra, ciphertext é lixo aleatório — mesmo com acesso total ao PostgreSQL.
+  </p>
+
+  <!-- ── building blocks ──────────────────────────────── -->
+  <div class="grid-3" style="margin-bottom:24px">
+
+    <div class="card">
+      <div class="card-title">
+        <span class="tag tag-accent">AES-256-GCM</span>
+      </div>
+      <div class="card-body" style="margin-top:10px">
+        Cifra simétrica autenticada. <strong style="color:#fff">256</strong> = tamanho da chave em bits.
+        <strong style="color:#fff">GCM</strong> (Galois/Counter Mode) = modo stream que também produz um
+        <em>auth tag</em>. Resultado: <strong style="color:#fff">confidencialidade + integridade</strong> numa
+        única operação. Sem GCM seria necessário HMAC separado.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="tag tag-yellow">IV — Nonce de 12 bytes</span>
+      </div>
+      <div class="card-body" style="margin-top:10px">
+        Initialization vector gerado com <code style="font-family:var(--mono);font-size:12px;color:#c084fc">randomBytes(12)</code>
+        a cada cifragem. Sem IV aleatório, cifrar o mesmo plaintext duas vezes com a mesma
+        chave produz o mesmo ciphertext — viabilizando <strong style="color:#fff">known-plaintext attacks</strong>.
+        Com IV único, cada cifragem é estatisticamente irrepetível.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="tag tag-green">Auth Tag — 16 bytes</span>
+      </div>
+      <div class="card-body" style="margin-top:10px">
+        Tag HMAC-like produzida pelo GCM e concatenada ao ciphertext. Se um único bit
+        do ciphertext for alterado — por corrupção ou <strong style="color:#fff">tampering</strong> —
+        a decifração falha com erro de autenticação <em>antes</em> de retornar qualquer dado.
+        Detecta adulteração silenciosa no banco.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── PBKDF2 card ────────────────────────────────────── -->
+  <div class="card" style="margin-bottom:24px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div class="card-title" style="margin:0">Derivação de chave — PBKDF2</div>
+      <span class="tag">SHA-256 · 100 000 iterações</span>
+    </div>
+    <div class="grid-2" style="gap:24px">
+      <div>
+        <div class="card-body">
+          <code style="font-family:var(--mono);font-size:12px;color:#c084fc">MASTER_ENCRYPTION_KEY</code> é
+          uma string legível por humanos — não pode alimentar AES-256 diretamente (precisa de exatamente
+          <strong style="color:#fff">32 bytes</strong>). PBKDF2 estica a string até o tamanho correto usando
+          <strong style="color:#fff">100 000 iterações</strong> de SHA-256, tornando brute-force
+          computacionalmente caro.
+        </div>
+        <div class="highlight-box" style="margin-top:14px">
+          <strong>Por que salt estático é OK aqui?</strong><br>
+          Em hashing de senhas, salt previne rainbow tables porque senhas são
+          de baixa entropia. Aqui estamos fazendo <em>key derivation</em>, não armazenamento de senha.
+          O salt é derivado da própria chave mestra (alta entropia). A aleatoriedade
+          por-cifragem vem do <strong>IV de 12 bytes</strong>. A chave derivada <em>precisa</em>
+          ser determinística para que <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">decrypt()</code>
+          possa re-derivar a mesma chave.
+        </div>
+      </div>
+      <div class="code-block"><span class="c-keyword">function</span> <span class="c-fn">deriveKey</span>(masterKey: <span class="c-type">string</span>): <span class="c-type">Buffer</span> {
+  <span class="c-comment">// Salt derivado da própria chave — determinístico</span>
+  <span class="c-keyword">const</span> saltSource = masterKey.length >= <span class="c-number">32</span>
+    ? masterKey.slice(<span class="c-number">0</span>, <span class="c-number">32</span>)
+    : masterKey.padEnd(<span class="c-number">32</span>, <span class="c-string">"0"</span>);
+  <span class="c-keyword">const</span> salt = Buffer.from(saltSource, <span class="c-string">"utf8"</span>);
+  <span class="c-keyword">return</span> <span class="c-fn">pbkdf2Sync</span>(
+    masterKey, salt,
+    <span class="c-number">100_000</span>,   <span class="c-comment">// iterações = fator de custo</span>
+    <span class="c-number">32</span>,        <span class="c-comment">// KEY_BYTES = 256 bits</span>
+    <span class="c-string">"sha256"</span>
+  );
+}</div>
+    </div>
+  </div>
+
+  <!-- ── storage layout ────────────────────────────────── -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title" style="margin-bottom:16px">Layout de armazenamento no banco</div>
+    <div class="grid-2" style="gap:24px;align-items:start">
+      <div class="blob-diagram"><span class="bd-title">Secret.encryptedValue</span> (hex-encoded)
+<span class="bd-dim">┌─────────────────────────────────────────────────┐</span>
+<span class="bd-dim">│</span>  <span class="bd-dim">┌──────────────────┬──────────────────────────┐</span> <span class="bd-dim">│</span>
+<span class="bd-dim">│</span>  <span class="bd-dim">│</span> <span class="bd-green">authTag           </span><span class="bd-dim">│</span> <span class="bd-label">ciphertext               </span><span class="bd-dim">│</span> <span class="bd-dim">│</span>
+<span class="bd-dim">│</span>  <span class="bd-dim">│</span> <span class="bd-byte">16 bytes          </span><span class="bd-dim">│</span> <span class="bd-byte">len(plaintext) bytes     </span><span class="bd-dim">│</span> <span class="bd-dim">│</span>
+<span class="bd-dim">│</span>  <span class="bd-dim">└──────────────────┴──────────────────────────┘</span> <span class="bd-dim">│</span>
+<span class="bd-dim">└─────────────────────────────────────────────────┘</span>
+
+<span class="bd-title">Secret.iv</span> (hex-encoded)
+<span class="bd-dim">┌─────────────────────────────────────────────────┐</span>
+<span class="bd-dim">│</span>  <span class="bd-label">nonce / IV                                       </span><span class="bd-dim">│</span>
+<span class="bd-dim">│</span>  <span class="bd-byte">12 bytes                                         </span><span class="bd-dim">│</span>
+<span class="bd-dim">└─────────────────────────────────────────────────┘</span></div>
+      <div>
+        <div class="card-body" style="margin-bottom:14px">
+          Duas colunas separadas porque o IV precisa ser passado para
+          <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">createDecipheriv()</code>
+          como argumento independente. Concatenar tudo num único campo obscureceria os limites
+          e dificultaria rotação de IV no futuro.
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Coluna</th>
+                <th>Conteúdo</th>
+                <th>Bytes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>encryptedValue</strong></td>
+                <td>hex( authTag ‖ ciphertext )</td>
+                <td style="color:var(--yellow);font-family:var(--mono);font-size:12px">16 + n</td>
+              </tr>
+              <tr>
+                <td><strong>iv</strong></td>
+                <td>hex( random nonce )</td>
+                <td style="color:var(--yellow);font-family:var(--mono);font-size:12px">12</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── encrypt + decrypt flows ──────────────────────── -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">
+        Fluxo de cifragem
+        <span class="tag tag-green" style="font-size:10px">encrypt()</span>
+      </div>
+      <ol class="step-list">
+        <li><span class="step-num">1</span><span>Recebe <strong>plaintext</strong> + <strong>masterKey</strong></span></li>
+        <li><span class="step-num">2</span><span>PBKDF2 → deriva <strong>32-byte key</strong> (256 bits)</span></li>
+        <li><span class="step-num">3</span><span><code style="font-family:var(--mono);font-size:12px;color:#c084fc">randomBytes(12)</code> → gera <strong>IV único</strong></span></li>
+        <li><span class="step-num">4</span><span>AES-256-GCM cifra o plaintext → <strong>ciphertext</strong></span></li>
+        <li><span class="step-num">5</span><span><code style="font-family:var(--mono);font-size:12px;color:#86efac">cipher.getAuthTag()</code> → <strong>16-byte auth tag</strong></span></li>
+        <li><span class="step-num">6</span><span>Concatena <strong>[ authTag | ciphertext ]</strong></span></li>
+        <li><span class="step-num">7</span><span>Hex-encoda → retorna <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">encryptedValue</code> + <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">iv</code></span></li>
+        <li><span class="step-num">8</span><span>Persiste as duas colunas no banco</span></li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">
+        Fluxo de decifragem
+        <span class="tag tag-accent" style="font-size:10px">decrypt()</span>
+      </div>
+      <ol class="step-list">
+        <li><span class="step-num">1</span><span>Lê <strong>encryptedValue</strong> + <strong>iv</strong> do banco</span></li>
+        <li><span class="step-num">2</span><span>PBKDF2 → re-deriva a <strong>mesma key</strong> (determinístico)</span></li>
+        <li><span class="step-num">3</span><span>Hex-decoda → <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">combined</code> e <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">ivBuffer</code></span></li>
+        <li><span class="step-num">4</span><span>Extrai <strong>authTag</strong> = primeiros 16 bytes de combined</span></li>
+        <li><span class="step-num">5</span><span>Extrai <strong>ciphertext</strong> = bytes restantes</span></li>
+        <li><span class="step-num">6</span><span><code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">decipher.setAuthTag(authTag)</code> — ativa verificação GCM</span></li>
+        <li><span class="step-num">7</span><span>AES-256-GCM decifra → <strong>plaintext</strong></span></li>
+        <li><span class="step-num">8</span><span>Se auth tag falhar → exceção, <strong>zero dados vazam</strong></span></li>
+      </ol>
+    </div>
+
+  </div>
+
+  <!-- ── threat model + hashToken ─────────────────────── -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="highlight-box danger">
+        <strong>Se MASTER_ENCRYPTION_KEY vazar:</strong> o atacante ainda precisa de acesso ao banco.
+        Banco + chave = plaintext. Mitigação: rotacionar a chave re-cifra todos os secrets;
+        armazenar em secret manager (AWS Secrets Manager, Vault); nunca commitar no .env do repo.
+      </div>
+      <div class="highlight-box good">
+        <strong>Se o banco vazar sem a chave:</strong> apenas ciphertext + IV — matematicamente
+        inútil sem a chave mestra. AES-256 não tem atalhos conhecidos; brute-force leva tempo
+        cosmológico.
+      </div>
+      <div class="highlight-box warn">
+        <strong>Por que não RSA?</strong> RSA com chave de 2048 bits cifra no máximo ~200 bytes
+        por operação. Secrets podem ser longos (certificados, JSONs). RSA é para troca de chaves,
+        não para dados em massa. AES-GCM não tem limitação de tamanho prática.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        hashToken — PATs e Refresh Tokens
+        <span class="tag" style="font-size:10px">SHA-256</span>
+      </div>
+      <div class="card-body" style="margin-bottom:14px">
+        O token raw é exibido <strong style="color:#fff">uma única vez</strong> ao usuário e nunca persiste.
+        O banco armazena apenas o <strong style="color:#fff">hash SHA-256</strong>. No lookup, o servidor
+        re-hasha o token apresentado e compara.
+      </div>
+      <div class="highlight-box" style="margin-bottom:14px">
+        <strong>Por que SHA-256 e não bcrypt?</strong><br>
+        Tokens são gerados com <code style="font-family:var(--mono);font-size:12px;color:#c084fc">randomBytes(32)</code>
+        — alta entropia por design. bcrypt existe para senhas de <em>baixa</em> entropia (palavras
+        de dicionário). Para dados de 256 bits de entropia, SHA-256 é suficiente e
+        ordens de magnitude mais rápido, sem custo de latência por request.
+      </div>
+      <div class="code-block" style="font-size:11.5px"><span class="c-keyword">function</span> <span class="c-fn">hashToken</span>(raw: <span class="c-type">string</span>): <span class="c-type">string</span> {
+  <span class="c-keyword">return</span> <span class="c-fn">createHash</span>(<span class="c-string">"sha256"</span>)
+    .update(raw)
+    .digest(<span class="c-string">"hex"</span>);
+}</div>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 6 — Autenticação e Autorização
+════════════════════════════════════════════════════ -->
+<section id="authentication" style="
+  background: #0f0f10;
+  color: #e2e8f0;
+  font-family: 'Inter', sans-serif;
+  padding: 72px 48px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  border-top: 1px solid #1f1f22;
+">
+
+  <!-- header -->
+  <div class="section-header">06 — Autenticação e Autorização</div>
+  <div class="section-subtitle">JWT · Refresh Rotation<br>PAT · RBAC</div>
+  <p class="section-lead">
+    Acesso stateless para requests comuns, revogação com estado para refresh tokens e PATs,
+    e detecção automática de replay de tokens roubados.
+  </p>
+
+  <!-- ── why JWT ──────────────────────────────────────── -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        Access Token — JWT 15 min
+        <span class="tag tag-accent">stateless</span>
+      </div>
+      <div class="card-body" style="margin-bottom:12px">
+        Verificação sem lookup no banco: o servidor assina com
+        <code style="font-family:var(--mono);font-size:12px;color:#c084fc">JWT_SECRET</code>
+        e qualquer instância pode validar com a mesma chave.
+        <strong style="color:#fff">TTL de 15 minutos</strong> limita o blast radius caso o token vaze —
+        o atacante tem uma janela curtíssima antes de expirar automaticamente.
+      </div>
+      <div class="code-block" style="font-size:11.5px">jwt.sign(
+  { sub, email, name, <span class="c-const">type</span>: <span class="c-string">"access"</span> },
+  JWT_SECRET,
+  { expiresIn: <span class="c-string">"15m"</span> }
+)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        Por que refresh token <em>não</em> é JWT puro
+        <span class="tag tag-red">stateful</span>
+      </div>
+      <div class="card-body">
+        JWT puro = sem estado no servidor = sem revogação possível. Se um refresh token JWT
+        de 7 dias vazar, o atacante tem <strong style="color:#fff">7 dias de acesso irrevogável</strong>.
+        Solução: armazenar o <strong style="color:#fff">hash SHA-256</strong> do refresh token no banco.
+        Isso permite revogar individualmente, detectar replay e expirar antecipadamente.
+        O token raw viaja só no cookie/response — nunca persiste.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── rotation sequence diagram ───────────────────── -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title" style="margin-bottom:16px">
+      Rotação de Refresh Token — Sequência completa
+      <span class="tag tag-green">theft detection</span>
+    </div>
+    <div class="ascii-diagram"><span style="color:#5e6ad2">Client</span>                        <span style="color:#818cf8">API Server</span>                      <span style="color:#4ade80">Database</span>
+  │                                  │                                │
+  │── POST /auth/refresh ───────────►│                                │
+  │   { refreshToken: raw }          │                                │
+  │                                  │── SHA-256(raw) ──────────────► │ lookup by tokenHash
+  │                                  │                                │
+  │                                  │◄─ record ─────────────────────│
+  │                                  │                                │
+  │                                  ├─ revokedAt set? ──────────────►│ <span style="color:#f87171">SUSPICIOUS REPLAY</span>
+  │                                  │   YES → return null            │ (token already rotated)
+  │◄─ 401 Unauthorized ─────────────│   force re-login               │
+  │                                  │                                │
+  │                                  │   NO → mark old as revoked ──►│
+  │                                  │        generate new raw token  │
+  │                                  │        store SHA-256(new) ───►│
+  │                                  │        sign new access token   │
+  │                                  │                                │
+  │◄─ { accessToken, refreshToken }─│                                │
+  │   (new pair, old token dead)     │                                │</div>
+    <div class="highlight-box" style="margin-top:14px">
+      <strong>Detecção de roubo:</strong> se um token que já foi rotacionado (<code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">revokedAt</code> preenchido)
+      aparecer novamente, isso indica replay — possivelmente um token roubado sendo usado
+      <em>depois</em> que a vítima já rotacionou. A implementação retorna <code style="font-family:var(--mono);font-size:12px;color:#f87171">null</code>
+      e força re-login. Hardening adicional: revogar <em>todos</em> os tokens do usuário ao detectar
+      replay (defesa em profundidade).
+    </div>
+  </div>
+
+  <!-- ── 15+7 window and PAT ────────────────────────── -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        A janela 15 min + 7 dias
+      </div>
+      <div class="card-body" style="margin-bottom:14px">
+        Padrão da indústria (mesmo modelo do GitHub). <strong style="color:#fff">Access token curto</strong>
+        = blast radius mínimo se interceptado. <strong style="color:#fff">Refresh token longo</strong>
+        = boa UX (usuário não precisa re-fazer login a cada 15 min).
+        O equilíbrio correto entre segurança e usabilidade.
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Token</th><th>TTL</th><th>Storage</th><th>Revogável</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>accessToken</strong></td>
+              <td style="color:var(--yellow);font-family:var(--mono);font-size:12px">15 min</td>
+              <td>Memória / header</td>
+              <td><span class="tag" style="color:var(--red);border-color:rgba(248,113,113,.25)">Não</span></td>
+            </tr>
+            <tr>
+              <td><strong>refreshToken</strong></td>
+              <td style="color:var(--yellow);font-family:var(--mono);font-size:12px">7 dias</td>
+              <td>DB (hash)</td>
+              <td><span class="tag tag-green">Sim</span></td>
+            </tr>
+            <tr>
+              <td><strong>PAT</strong></td>
+              <td style="color:var(--yellow);font-family:var(--mono);font-size:12px">opcional</td>
+              <td>DB (hash)</td>
+              <td><span class="tag tag-green">Sim</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        PAT — Personal Access Token (CLI)
+        <span class="tag">~/.envguard/config.json</span>
+      </div>
+      <div class="card-body" style="margin-bottom:12px">
+        A CLI armazena o PAT no arquivo de configuração local.
+        O token raw é exibido <strong style="color:#fff">uma única vez</strong> na criação — nunca
+        mais fica acessível. O banco guarda apenas <code style="font-family:var(--mono);font-size:12px;color:#c084fc">SHA-256(raw)</code>.
+        PATs têm expiração opcional e campo <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">lastUsedAt</code>
+        para monitoramento de uso inativo.
+      </div>
+      <div class="code-block" style="font-size:11.5px"><span class="c-comment">// CLI autentica: JWT primeiro, fallback para PAT</span>
+<span class="c-keyword">async function</span> <span class="c-fn">authenticateAny</span>(req, res, next) {
+  <span class="c-keyword">const</span> jwt = <span class="c-keyword">await</span> <span class="c-fn">tryJWT</span>(req);
+  <span class="c-keyword">if</span> (jwt) <span class="c-keyword">return</span> <span class="c-fn">next</span>();
+
+  <span class="c-keyword">const</span> pat = <span class="c-keyword">await</span> <span class="c-fn">authenticateWithPat</span>(req);
+  <span class="c-keyword">if</span> (pat) <span class="c-keyword">return</span> <span class="c-fn">next</span>();
+
+  <span class="c-fn">res.status</span>(<span class="c-number">401</span>).json({ error: <span class="c-string">"Unauthorized"</span> });
+}</div>
+    </div>
+
+  </div>
+
+  <!-- ── RBAC ──────────────────────────────────────────── -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title" style="margin-bottom:16px">
+      RBAC — Controle de acesso por papel
+      <span class="tag tag-accent">weight-based</span>
+    </div>
+    <div class="grid-2" style="gap:24px">
+      <div>
+        <div class="card-body" style="margin-bottom:14px">
+          Middleware factory <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">requireRole("EDITOR")</code>
+          verifica o registro <code style="font-family:var(--mono);font-size:12px;color:#a5b4fc">TeamMember</code>
+          do usuário e compara o peso do papel. Função factory (não hardcoded) permite
+          reutilização limpa nas definições de rotas e leitura declarativa.
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Role</th><th>Peso</th><th>Pode fazer</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag">VIEWER</span></td>
+                <td style="color:var(--yellow);font-family:var(--mono);font-size:12px;font-weight:700">1</td>
+                <td style="color:var(--text-muted)">Ler secrets</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-accent">EDITOR</span></td>
+                <td style="color:var(--yellow);font-family:var(--mono);font-size:12px;font-weight:700">2</td>
+                <td style="color:var(--text-muted)">Ler + escrever secrets e ambientes</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-green">ADMIN</span></td>
+                <td style="color:var(--yellow);font-family:var(--mono);font-size:12px;font-weight:700">3</td>
+                <td style="color:var(--text-muted)">Tudo + gerenciar membros e PATs</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="code-block" style="font-size:11.5px"><span class="c-keyword">const</span> ROLE_WEIGHT = {
+  VIEWER: <span class="c-number">1</span>,
+  EDITOR: <span class="c-number">2</span>,
+  ADMIN:  <span class="c-number">3</span>,
+} <span class="c-keyword">as const</span>;
+
+<span class="c-keyword">function</span> <span class="c-fn">requireRole</span>(min: <span class="c-type">TeamRole</span>) {
+  <span class="c-keyword">return</span> <span class="c-keyword">async</span> (req, res, next) => {
+    <span class="c-keyword">const</span> member = <span class="c-keyword">await</span> db.teamMember.findUnique({
+      where: { teamId_userId: { ... } }
+    });
+    <span class="c-keyword">if</span> (!member || ROLE_WEIGHT[member.role]
+                  < ROLE_WEIGHT[min]) {
+      <span class="c-keyword">return</span> res.<span class="c-fn">status</span>(<span class="c-number">403</span>).json({ error: <span class="c-string">"Forbidden"</span> });
+    }
+    <span class="c-fn">next</span>();
+  };
+}
+
+<span class="c-comment">// uso na rota:</span>
+router.delete(<span class="c-string">"/secrets/:id"</span>, <span class="c-fn">requireRole</span>(<span class="c-string">"EDITOR"</span>), ...);</div>
+    </div>
+  </div>
+
+  <!-- ── timing attack + full auth flow ───────────────── -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">
+        Defesa contra timing attack no login
+        <span class="tag tag-red">subtle</span>
+      </div>
+      <div class="card-body" style="margin-bottom:12px">
+        Sem proteção, um atacante pode distinguir "usuário não existe" (resposta rápida)
+        de "senha errada" (resposta lenta — bcrypt roda de qualquer forma) medindo o tempo
+        de resposta. Isso vaza se um e-mail está cadastrado.
+      </div>
+      <div class="code-block" style="font-size:11.5px"><span class="c-comment">// Sempre roda bcrypt — mesmo para usuário inexistente</span>
+<span class="c-keyword">const</span> hash = user?.passwordHash
+  ?? <span class="c-string">"$2b$12$invalidhashfortimingnormalization"</span>;
+
+<span class="c-keyword">const</span> valid = <span class="c-keyword">await</span> bcrypt.<span class="c-fn">compare</span>(password, hash);
+
+<span class="c-comment">// user===null → valid===false (mas timing é igual)</span>
+<span class="c-keyword">if</span> (!user || !valid) {
+  <span class="c-keyword">throw</span> <span class="c-keyword">new</span> <span class="c-fn">AppError</span>(<span class="c-number">401</span>, <span class="c-string">"Invalid credentials"</span>);
+}</div>
+      <div class="highlight-box warn" style="margin-top:12px;font-size:12.5px">
+        O hash fake segue o formato bcrypt real (<code style="font-family:var(--mono);font-size:11px;color:#fbbf24">$2b$12$...</code>)
+        para que <code style="font-family:var(--mono);font-size:11px;color:#a5b4fc">bcrypt.compare</code> não abort rapidamente por formato inválido —
+        garantindo que o tempo de resposta seja indistinguível.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">
+        Fluxo completo de autenticação
+      </div>
+      <div class="ascii-diagram" style="font-size:11px"><span style="color:#5e6ad2">POST /auth/register</span>
+  email + password → hash bcrypt → criar User
+  └─► 201 Created
+
+<span style="color:#5e6ad2">POST /auth/login</span>
+  bcrypt.compare → assinar accessToken (15m)
+  → gerar refreshToken → hash → salvar DB
+  └─► { accessToken, refreshToken }
+
+<span style="color:#94a3b8">  ┌── requests autenticados ────────────────┐</span>
+<span style="color:#94a3b8">  │  Bearer accessToken no Authorization   │</span>
+<span style="color:#94a3b8">  │  jwt.verify() — sem DB lookup          │</span>
+<span style="color:#94a3b8">  └──────────────────────────────────────────┘</span>
+
+<span style="color:#fbbf24">  accessToken expira (15 min)</span>
+      │
+      ▼
+<span style="color:#5e6ad2">POST /auth/refresh</span>
+  SHA-256(raw) → lookup DB → revogar antigo
+  → emitir novo par → 200 OK
+
+<span style="color:#5e6ad2">POST /auth/logout</span>
+  SHA-256(raw) → marcar revokedAt no DB
+  └─► 204 No Content
+
+<span style="color:#4ade80">  CLI — fluxo alternativo via PAT</span>
+  Authorization: Bearer &lt;pat-raw&gt;
+  SHA-256(raw) → lookup DB → check revokedAt
+  → update lastUsedAt → autorizar</div>
+    </div>
+
+  </div>
+
+</section>

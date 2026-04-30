@@ -1,0 +1,677 @@
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SECTION 1 — OVERVIEW
+════════════════════════════════════════════════════════════════════════ -->
+<section class="section" id="overview">
+
+  <div class="section-header">Overview</div>
+  <div class="section-subtitle">What EnvGuard is, who it's for, and why it exists</div>
+
+  <!-- ── Intro card ─────────────────────────────────────────────────── -->
+  <div class="card">
+    <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:0.75rem;letter-spacing:-0.02em;">
+      EnvGuard — Encrypted Environment Variables, Self-Hosted
+    </h2>
+    <p style="line-height:1.75;margin-bottom:1rem;">
+      Every software project carries secrets: database passwords, API keys, OAuth credentials, encryption keys,
+      payment processor tokens. These values are the skeleton keys to your infrastructure. Yet for most teams,
+      the handling of these secrets ranges from careless to catastrophic. <code>.env</code> files are committed
+      to git repositories, pasted into Slack channels, emailed between colleagues, checked into Docker images,
+      or hand-typed into CI pipelines by whoever happens to be on call. There is no central record of who
+      changed what, no way to revoke access when someone leaves the team, and no audit trail when a breach occurs.
+    </p>
+    <p style="line-height:1.75;margin-bottom:1rem;">
+      <strong>EnvGuard</strong> is an open-source, self-hostable encrypted environment variable manager that
+      solves this problem without requiring you to trust a third-party SaaS. Every secret value is encrypted
+      with AES-256-GCM before it is written to the database — plaintext never persists at rest. Access is
+      controlled by a role-based permission system. Every read, write, and delete is captured in an immutable
+      audit log. Secrets can be shared externally via time-limited, PIN-protected, use-count-limited share
+      links that require no account. The CLI lets developers and CI pipelines pull secrets directly into their
+      process environment with a single command.
+    </p>
+    <div class="grid-3" style="margin-top:1.25rem;">
+      <div class="highlight-box">
+        <strong>The git problem</strong><br>
+        <span style="font-size:0.875rem;line-height:1.6;">Secrets committed to version control are effectively
+        public — git history is forever. A single accidental push can expose credentials to every person who
+        ever clones the repo, plus any CI runner that processes it.</span>
+      </div>
+      <div class="highlight-box">
+        <strong>The Slack problem</strong><br>
+        <span style="font-size:0.875rem;line-height:1.6;">Sharing secrets over chat or email means they live
+        in search indexes, notification logs, mobile apps, and third-party integrations — none of which you
+        control, all of which are outside your security perimeter.</span>
+      </div>
+      <div class="highlight-box">
+        <strong>The offboarding problem</strong><br>
+        <span style="font-size:0.875rem;line-height:1.6;">When an employee or contractor leaves, there is no
+        single place to revoke their access. If secrets were shared informally, you must rotate every credential
+        they ever saw — a process that is expensive, error-prone, and rarely done correctly.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Target audience ───────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:0.75rem;">Who EnvGuard is for</h3>
+    <div class="grid-3">
+      <div>
+        <div class="tag">Small &amp; Mid Dev Teams</div>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Teams of 2–50 engineers who have outgrown the <em>".env in a shared Google Doc"</em> phase but
+          find Vault's operational overhead too steep. EnvGuard installs in minutes via Docker Compose and
+          requires no dedicated secrets-ops engineer to maintain.
+        </p>
+      </div>
+      <div>
+        <div class="tag">Open-Source Projects</div>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Projects with external contributors need to distribute development credentials without exposing
+          production values. EnvGuard's per-environment RBAC and share links make it safe to onboard
+          contributors to <code>development</code> while keeping <code>production</code> locked down.
+        </p>
+      </div>
+      <div>
+        <div class="tag">Self-Hosters &amp; Privacy-First Teams</div>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Teams in regulated industries, air-gapped environments, or those with a philosophical objection
+          to sending credentials through a third-party SaaS. EnvGuard runs entirely on your own
+          infrastructure — your keys never leave your server.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Competitors table ──────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:1rem;">Competitive Landscape</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>EnvGuard</th>
+            <th>Doppler</th>
+            <th>Infisical</th>
+            <th>HashiCorp Vault</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Self-hostable</strong></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes</span></td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">No</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes</span></td>
+          </tr>
+          <tr>
+            <td><strong>Open-source</strong></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — MIT</span></td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">No</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — MIT</span></td>
+            <td><span class="tag" style="background:#1e3a5f;color:#93c5fd;">BSL 1.1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Pricing</strong></td>
+            <td>Free forever (self-host)</td>
+            <td>$0–$18/user/mo (SaaS)</td>
+            <td>$0–$8/user/mo (SaaS)</td>
+            <td>Free (OSS) / $795+/yr (Ent)</td>
+          </tr>
+          <tr>
+            <td><strong>Encryption</strong></td>
+            <td>AES-256-GCM, per-secret IV</td>
+            <td>AES-256 (managed KMS)</td>
+            <td>AES-256-GCM</td>
+            <td>AES-256-GCM + transit engine</td>
+          </tr>
+          <tr>
+            <td><strong>RBAC</strong></td>
+            <td>Admin / Editor / Viewer per project</td>
+            <td>Full RBAC + groups</td>
+            <td>Full RBAC + custom roles</td>
+            <td>Policy-based (HCL), very granular</td>
+          </tr>
+          <tr>
+            <td><strong>CLI sync</strong></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — envguard pull/push</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — doppler run</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — infisical run</span></td>
+            <td>Via vault agent / envconsul</td>
+          </tr>
+          <tr>
+            <td><strong>Share links</strong></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Yes — PIN + expiry + max uses</span></td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">No</span></td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">No</span></td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Operational complexity</strong></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">Low — Docker Compose, 3 services</span></td>
+            <td><span class="tag" style="background:#166534;color:#4ade80;">None (SaaS)</span></td>
+            <td>Low–Medium (Docker or k8s)</td>
+            <td><span class="tag" style="background:#7f1d1d;color:#f87171;">High — HA, unsealing, policies</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Differentials ─────────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:1rem;">EnvGuard Differentials</h3>
+    <p style="line-height:1.75;margin-bottom:1.25rem;">
+      The competitive table above captures what each tool can do in broad strokes, but EnvGuard's design
+      choices produce a set of properties that no single competitor matches simultaneously.
+    </p>
+    <div class="grid-2">
+      <div class="highlight-box">
+        <strong>Share links with multi-factor access control</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          No competing tool offers share links as a first-class primitive. EnvGuard lets you generate a URL
+          that grants read access to one environment's secrets without requiring the recipient to have an
+          account. Each link can independently enforce a PIN, an expiry timestamp, and a maximum access
+          count — after which the link becomes permanently invalid. This is designed for onboarding
+          contractors, bootstrapping a new CI provider, or handing off credentials during an incident.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong>Zero-dependency encryption</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          EnvGuard uses Node.js's built-in <code>crypto</code> module exclusively — no third-party
+          encryption library. AES-256-GCM provides both confidentiality and integrity (via the GCM
+          authentication tag), meaning tampered ciphertext is detected before decryption. Each secret
+          write generates a fresh 96-bit IV via <code>crypto.randomBytes(12)</code>, so two identical
+          secret values produce different ciphertexts — preventing frequency analysis.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong>Refresh token rotation with reuse detection</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          The JWT refresh flow implements full rotation: every successful refresh call issues a new
+          refresh token and immediately revokes the old one. If a revoked token is ever presented again,
+          it signals that a token was stolen and replayed — EnvGuard can respond by revoking the
+          entire user session chain. This is a security property that most secrets managers do not
+          implement because they rely on the SaaS operator's session infrastructure.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong>No external infrastructure dependency</strong>
+        <p style="font-size:0.875rem;line-height=1.7;margin-top:0.5rem;">
+          EnvGuard's entire runtime is three services: PostgreSQL 16, Redis 7, and the Node.js API.
+          There is no separate key management service, no external KMS call per decrypt, no
+          service mesh requirement. <code>docker compose up -d</code> is the complete installation
+          story. The <code>MASTER_ENCRYPTION_KEY</code> environment variable is the only external
+          secret required to bootstrap the system.
+        </p>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SECTION 2 — SYSTEM DESIGN
+════════════════════════════════════════════════════════════════════════ -->
+<section class="section" id="system-design">
+
+  <div class="section-header">System Design</div>
+  <div class="section-subtitle">Architecture, request lifecycle, and key subsystem flows</div>
+
+  <!-- ── Architecture overview ─────────────────────────────────────── -->
+  <div class="card">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:0.75rem;">Three-Tier Architecture</h3>
+    <p style="line-height:1.75;margin-bottom:1.25rem;">
+      EnvGuard is structured as a classical three-tier application: a <strong>Client tier</strong> (React
+      SPA and CLI binary), an <strong>API tier</strong> (Express REST server), and a
+      <strong>Data tier</strong> (PostgreSQL + Redis). This separation keeps responsibilities clean:
+      clients are pure HTTP consumers with no direct database access, the API is the single source of
+      truth for all business logic and encryption, and the data tier is entirely internal — never
+      reachable from outside the Docker network.
+    </p>
+
+    <div class="grid-3" style="margin-bottom:1.25rem;">
+      <div class="highlight-box">
+        <strong>Client Tier</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          The React SPA (<code>packages/web</code>) is a Vite-bundled single-page app served statically.
+          In development, Vite proxies <code>/api/*</code> requests to the Express server so the SPA
+          runs on port 5173 while the API runs on 3000 — no CORS configuration needed in dev.
+          The CLI (<code>packages/cli</code>) is a Node.js binary distributed via npm, authenticated
+          exclusively with Personal Access Tokens stored in
+          <code>~/.config/envguard/config.json</code>.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong>API Tier</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          The Express API (<code>packages/api</code>) runs on port 3000. It owns all business logic:
+          authentication, authorization, encryption, secret versioning, audit logging, and share link
+          management. Routes are validated with Zod schemas before any handler logic runs.
+          The encryption service is a pure module — it never touches the network and has no
+          external dependencies.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong>Data Tier</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          PostgreSQL 16 stores all persistent state: users, teams, projects, environments, encrypted
+          secrets, secret versions, audit logs, refresh tokens, PATs, and share links. Redis 7 is
+          reserved for rate limiting state and, optionally, short-lived session caches. Prisma 7
+          manages the schema, migrations, and all database queries — no raw SQL in application code.
+        </p>
+      </div>
+    </div>
+
+    <pre class="code-block">
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT TIER                                         │
+│                                                                                  │
+│   ┌─────────────────────────┐              ┌──────────────────────────────────┐  │
+│   │     Browser (React SPA) │              │      CLI  (envguard binary)      │  │
+│   │   packages/web · Vite   │              │  packages/cli · Commander.js     │  │
+│   │   React 19 + React Router│             │  reads ~/.config/envguard/       │  │
+│   └────────────┬────────────┘              └─────────────────┬────────────────┘  │
+│                │  Bearer JWT                                  │  Bearer PAT       │
+└────────────────┼──────────────────────────────────────────────┼──────────────────┘
+                 │                                              │
+                 │  HTTPS                                       │  HTTPS
+                 ▼                                              ▼
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                               GATEWAY / PROXY                                    │
+│            Nginx (production) · Vite proxy /api → :3000 (development)           │
+└──────────────────────────────────┬───────────────────────────────────────────────┘
+                                   │  HTTP  :3000
+                                   ▼
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                           API TIER  (Express 4)                                  │
+│                          packages/api · port 3000                                │
+│                                                                                  │
+│  ┌──────────────┐  ┌───────────────┐  ┌───────────────┐  ┌────────────────────┐ │
+│  │ helmet       │  │  cors         │  │  rateLimit    │  │  pinoHttp (logs)   │ │
+│  │ (headers)    │  │  (origins)    │  │  (Redis)      │  │  (req/res audit)   │ │
+│  └──────┬───────┘  └───────┬───────┘  └───────┬───────┘  └──────────┬─────────┘ │
+│         └──────────────────┴──────────────────┴────────────────────┘           │
+│                                      │                                          │
+│                                      ▼                                          │
+│  ┌────────────────────────────────────────────────────────────────────────────┐ │
+│  │                        Route Layer (Zod validation)                        │ │
+│  │   POST /auth/*  ·  GET|POST|PUT|DELETE /projects/*  ·  /environments/*    │ │
+│  │   /secrets/*  ·  /share-links/*  ·  /tokens/*  ·  /audit-logs            │ │
+│  └──────────────────────────────┬─────────────────────────────────────────── ┘ │
+│                                 │                                               │
+│         ┌───────────────────────┼────────────────────────┐                     │
+│         ▼                       ▼                         ▼                     │
+│  ┌─────────────┐       ┌─────────────────┐      ┌────────────────────────────┐ │
+│  │  authenticate│       │   rbac check    │      │   auditMiddleware          │ │
+│  │  JWT · PAT  │       │  Admin/Editor/  │      │   writes AuditLog row      │ │
+│  └──────┬──────┘       │  Viewer         │      └────────────────────────────┘ │
+│         │              └────────┬────────┘                                     │
+│         └──────────────────────┬┘                                              │
+│                                │                                               │
+│                                ▼                                               │
+│  ┌─────────────────────────────────────────────────────────────────────────┐  │
+│  │                       Service Layer                                      │  │
+│  │   secretService · projectService · authService · shareService           │  │
+│  │                                                                          │  │
+│  │   ┌──────────────────────────────────────────────────────────────────┐  │  │
+│  │   │              EncryptionService (AES-256-GCM)                     │  │  │
+│  │   │  encrypt(value, key) → { ciphertext, iv }                        │  │  │
+│  │   │  decrypt(ciphertext, iv, key) → plaintext                        │  │  │
+│  │   └──────────────────────────────────────────────────────────────────┘  │  │
+│  └──────────────────────────────────┬──────────────────────────────────────┘  │
+│                                     │  Prisma Client                           │
+└─────────────────────────────────────┼───────────────────────────────────────── ┘
+                                      │
+          ┌───────────────────────────┴──────────────────────────┐
+          │                                                       │
+          ▼                                                       ▼
+┌─────────────────────────────────┐           ┌────────────────────────────────┐
+│       PostgreSQL 16             │           │         Redis 7                │
+│       (persistent storage)      │           │         (rate limit state)     │
+│                                 │           │                                │
+│  users · teams · team_members   │           │  rate-limit:ip:<addr>          │
+│  projects · environments        │           │  (sliding window counters)     │
+│  secrets · secret_versions      │           │                                │
+│  refresh_tokens · pat           │           └────────────────────────────────┘
+│  share_links · audit_logs       │
+└─────────────────────────────────┘
+    </pre>
+  </div>
+
+  <!-- ── Request lifecycle ──────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:0.75rem;">Request Lifecycle</h3>
+    <p style="line-height:1.75;margin-bottom:1rem;">
+      Every HTTP request that reaches the Express process passes through a deterministic middleware stack
+      before any route handler logic executes. Understanding this stack is essential for reasoning about
+      the security properties of the system.
+    </p>
+    <ol class="step-list">
+      <li>
+        <strong>helmet</strong> — Sets HTTP security headers on every response:
+        <code>Content-Security-Policy</code>, <code>X-Frame-Options: DENY</code>,
+        <code>X-Content-Type-Options: nosniff</code>, <code>Strict-Transport-Security</code>.
+        This layer requires zero configuration for default hardening and runs before any
+        application logic, ensuring headers are set even if a later middleware throws.
+      </li>
+      <li>
+        <strong>cors</strong> — Enforces the allowed-origins policy. In production this is set to
+        the exact dashboard origin. In development, the Vite proxy eliminates CORS entirely
+        so this only matters for direct API consumers. Preflight <code>OPTIONS</code> requests
+        are handled here and never reach route handlers.
+      </li>
+      <li>
+        <strong>rateLimit</strong> — Uses <code>express-rate-limit</code> backed by a Redis store.
+        A sliding window counter is incremented per IP address on every request. Auth endpoints
+        (<code>/auth/login</code>, <code>/auth/register</code>) have tighter limits than general
+        API endpoints to prevent credential-stuffing attacks. Share link endpoints have their
+        own counter to prevent enumeration of tokens.
+      </li>
+      <li>
+        <strong>pinoHttp</strong> — Structured JSON request logging via Pino. Every request is
+        logged with method, URL, status code, response time, and a request ID. This is distinct
+        from the audit log — pinoHttp records all HTTP traffic for operational observability,
+        while the audit log records business events (secret reads, RBAC changes, logins).
+      </li>
+      <li>
+        <strong>auditMiddleware</strong> — Registers a response-finish hook that, for
+        state-mutating routes (<code>POST</code>, <code>PUT</code>, <code>DELETE</code>),
+        writes an <code>AuditLog</code> row to PostgreSQL on successful completion. This includes
+        the acting user ID, the action type (enum), the target resource ID, and a JSON diff of
+        what changed. Read operations on secrets also generate audit entries.
+      </li>
+      <li>
+        <strong>authenticate</strong> — Inspects the <code>Authorization: Bearer &lt;token&gt;</code>
+        header. For JWT tokens, it verifies the signature against <code>JWT_SECRET</code> and
+        checks the expiry claim. For PATs, it computes SHA-256 of the raw token and performs a
+        constant-time lookup in the <code>personal_access_tokens</code> table, then updates
+        <code>lastUsedAt</code>. On success, it attaches the resolved <code>User</code> object
+        to <code>req.user</code>. On failure it returns <code>401 Unauthorized</code> immediately.
+      </li>
+      <li>
+        <strong>rbac</strong> — After authentication, the RBAC middleware checks that the
+        authenticated user holds the required role for the target resource. Each route is
+        annotated with a minimum required role (<code>VIEWER</code>, <code>EDITOR</code>,
+        or <code>ADMIN</code>). The middleware resolves the user's <code>TeamMember</code>
+        record for the project the route touches and compares the role. A Viewer attempting
+        a <code>POST /secrets</code> request receives <code>403 Forbidden</code>.
+      </li>
+      <li>
+        <strong>controller</strong> — The route handler. Parses and validates the request body
+        with a Zod schema (returning <code>400 Bad Request</code> with field-level error details
+        on validation failure). Delegates to the service layer for business logic. Returns
+        a typed JSON response.
+      </li>
+      <li>
+        <strong>service</strong> — Implements business logic: orchestrates calls to the
+        encryption service, Prisma, and any cross-cutting concerns (version history creation,
+        audit event emission). Services are plain TypeScript modules — no framework coupling.
+        They are the only layer that calls <code>EncryptionService</code>.
+      </li>
+      <li>
+        <strong>Prisma</strong> — The service layer calls Prisma Client methods
+        (<code>prisma.secret.create</code>, <code>prisma.secret.findUnique</code>, etc.).
+        Prisma translates these to parameterized SQL queries, preventing SQL injection by
+        construction. All database operations run inside the Prisma transaction API for
+        multi-step writes (e.g., creating a secret and its initial version in a single
+        atomic operation).
+      </li>
+    </ol>
+  </div>
+
+  <!-- ── Subsystem flows ────────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:1.25rem;">Key Subsystem Flows</h3>
+
+    <!-- Flow 1: Create a secret -->
+    <h4 style="font-size:0.95rem;font-weight:600;margin-bottom:0.5rem;color:#a5b4fc;">
+      1 — Create a Secret
+    </h4>
+    <p style="font-size:0.875rem;line-height:1.75;margin-bottom:0.75rem;">
+      Creating a secret is the most security-critical write path in the system. The plaintext value
+      must be encrypted before it is handed to Prisma, and the initial version record must be created
+      atomically alongside the secret row to ensure version history is never empty. The audit log
+      entry records that a secret was created (not the value) so security teams can review access
+      patterns without the audit log itself becoming a secrets store.
+    </p>
+    <pre class="code-block">
+CLIENT                API                ENCRYPTION SVC         PRISMA               AUDIT LOG
+  │                    │                       │                    │                     │
+  │  POST /secrets     │                       │                    │                     │
+  │  { key, value,     │                       │                    │                     │
+  │    envId }         │                       │                    │                     │
+  │ ──────────────────►│                       │                    │                     │
+  │                    │ [helmet → cors →       │                    │                     │
+  │                    │  rateLimit → pino]     │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │ [authenticate]         │                    │                     │
+  │                    │  verifyJWT(token)      │                    │                     │
+  │                    │  req.user = User{...}  │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │ [rbac]                 │                    │                     │
+  │                    │  require EDITOR role   │                    │                     │
+  │                    │  for environmentId     │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │ [controller]           │                    │                     │
+  │                    │  Zod.parse(body)       │                    │                     │
+  │                    │  → secretService       │                    │                     │
+  │                    │       .create(...)     │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │──────────────────────►│                    │                     │
+  │                    │  encrypt(value,        │                    │                     │
+  │                    │   MASTER_KEY)          │                    │                     │
+  │                    │                        │                    │                     │
+  │                    │  randomBytes(12) → IV  │                    │                     │
+  │                    │  AES-256-GCM(value,    │                    │                     │
+  │                    │    key, IV) → cipher   │                    │                     │
+  │                    │◄──────────────────────│                    │                     │
+  │                    │  { ciphertext, iv }    │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │  [plaintext discarded] │                    │                     │
+  │                    │                       │                    │                     │
+  │                    │──────────────────────────────────────────►│                     │
+  │                    │  prisma.$transaction([  │                   │                     │
+  │                    │    secret.create({      │                   │                     │
+  │                    │      key, ciphertext,   │                   │                     │
+  │                    │      iv, envId }),       │                   │                     │
+  │                    │    secretVersion.create  │                  │                     │
+  │                    │     ({ secretId, v:1 }) │                   │                     │
+  │                    │  ])                     │                   │                     │
+  │                    │◄──────────────────────────────────────────│                     │
+  │                    │  { id, key, envId, ...} │                   │                     │
+  │                    │                         │                   │                     │
+  │                    │────────────────────────────────────────────────────────────────►│
+  │                    │  auditLog.create({       │                   │                    │
+  │                    │    action: SECRET_CREATED,                   │                    │
+  │                    │    userId, resourceId })  │                  │                    │
+  │◄───────────────────│                          │                  │                    │
+  │  201 { id, key,    │                          │                  │                    │
+  │    environmentId } │                          │                  │                    │
+    </pre>
+
+    <!-- Flow 2: Share link access -->
+    <h4 style="font-size:0.95rem;font-weight:600;margin-bottom:0.5rem;margin-top:1.5rem;color:#a5b4fc;">
+      2 — Share Link Access (no account required)
+    </h4>
+    <p style="font-size:0.875rem;line-height:1.75;margin-bottom:0.75rem;">
+      Share link access is the only unauthenticated path that returns decrypted secret values. It is
+      protected by a separate rate limiter, token unguessability (cuid), optional PIN verification
+      via bcrypt, expiry checking, and access count enforcement. The combination of these controls
+      makes share links safe for short-term, scoped credential sharing without requiring the
+      recipient to have an EnvGuard account.
+    </p>
+    <pre class="code-block">
+RECIPIENT                    API                       PRISMA              ENCRYPTION SVC
+    │                         │                           │                      │
+    │  GET /share/:token      │                           │                      │
+    │  (+ optional body:      │                           │                      │
+    │    { pin: "1234" })      │                           │                      │
+    │ ───────────────────────►│                           │                      │
+    │                         │ [rateLimit — tight]        │                      │
+    │                         │  sliding window per IP     │                      │
+    │                         │  prevents token            │                      │
+    │                         │  enumeration               │                      │
+    │                         │                           │                      │
+    │                         │──────────────────────────►│                      │
+    │                         │  shareLink.findUnique({    │                      │
+    │                         │    where: { token } })     │                      │
+    │                         │◄──────────────────────────│                      │
+    │                         │  { id, token, envId,       │                      │
+    │                         │    expiresAt, pinHash,     │                      │
+    │                         │    maxAccesses, count,     │                      │
+    │                         │    revokedAt }             │                      │
+    │                         │                           │                      │
+    │                         │ [service checks]           │                      │
+    │                         │  if revokedAt → 410 Gone  │                      │
+    │                         │  if now > expiresAt       │                      │
+    │                         │          → 410 Expired    │                      │
+    │                         │  if count >= maxAccesses  │                      │
+    │                         │          → 410 Exhausted  │                      │
+    │                         │                           │                      │
+    │                         │ [PIN check — if pinHash]  │                      │
+    │                         │  bcrypt.compare(          │                      │
+    │                         │    body.pin, pinHash)     │                      │
+    │                         │  if mismatch → 401        │                      │
+    │                         │                           │                      │
+    │                         │──────────────────────────►│                      │
+    │                         │  shareLink.update          │                      │
+    │                         │   accessCount += 1         │                      │
+    │                         │                           │                      │
+    │                         │──────────────────────────►│                      │
+    │                         │  secret.findMany({         │                      │
+    │                         │    where: { environmentId }│                     │
+    │                         │  })                        │                      │
+    │                         │◄──────────────────────────│                      │
+    │                         │  [{ key, ciphertext, iv }] │                     │
+    │                         │                           │                      │
+    │                         │ (for each secret)         │──────────────────────►│
+    │                         │                           │  decrypt(ciphertext, │
+    │                         │                           │    iv, MASTER_KEY)   │
+    │                         │                           │◄─────────────────────│
+    │                         │                           │  plaintext           │
+    │                         │                           │                      │
+    │◄────────────────────────│                           │                      │
+    │  200 { secrets:         │                           │                      │
+    │   [{ key, value }] }    │                           │                      │
+    </pre>
+
+    <!-- Flow 3: CLI pull -->
+    <h4 style="font-size:0.95rem;font-weight:600;margin-bottom:0.5rem;margin-top:1.5rem;color:#a5b4fc;">
+      3 — CLI Pull (envguard pull)
+    </h4>
+    <p style="font-size:0.875rem;line-height:1.75;margin-bottom:0.75rem;">
+      The CLI is designed for two use cases: interactive developer workflow (pulling secrets into a
+      local <code>.env</code> file before running a dev server) and non-interactive CI/CD
+      (injecting secrets into the process environment before running tests or a build). In both
+      cases the CLI is a thin HTTP client — no encryption logic runs locally. The API handles
+      decryption server-side and returns plaintext values over TLS.
+    </p>
+    <pre class="code-block">
+DEVELOPER / CI RUNNER              CLI BINARY                    API                   FILESYSTEM
+         │                              │                          │                        │
+         │  $ envguard pull             │                          │                        │
+         │  [--project my-app]          │                          │                        │
+         │  [--env production]          │                          │                        │
+         │  [--output .env]             │                          │                        │
+         │─────────────────────────────►│                          │                        │
+         │                              │ read config              │                        │
+         │                              │──────────────────────────────────────────────────►│
+         │                              │  fs.readFile(            │                        │
+         │                              │   ~/.config/envguard/    │                        │
+         │                              │   config.json)           │                        │
+         │                              │◄──────────────────────────────────────────────────│
+         │                              │  { apiUrl, token,        │                        │
+         │                              │    defaultProject }      │                        │
+         │                              │                          │                        │
+         │                              │ resolve project + env    │                        │
+         │                              │ (flag > config > prompt) │                        │
+         │                              │                          │                        │
+         │                              │─────────────────────────►│                        │
+         │                              │  GET /environments/:id/  │                        │
+         │                              │      secrets             │                        │
+         │                              │  Authorization:          │                        │
+         │                              │   Bearer <PAT>           │                        │
+         │                              │                          │ [authenticate]          │
+         │                              │                          │  SHA-256(PAT)           │
+         │                              │                          │  → pat lookup           │
+         │                              │                          │  update lastUsedAt      │
+         │                              │                          │                        │
+         │                              │                          │ [rbac]                 │
+         │                              │                          │  require >= VIEWER      │
+         │                              │                          │                        │
+         │                              │                          │ [service]              │
+         │                              │                          │  decrypt each secret    │
+         │                              │                          │  build [{key,value}]    │
+         │                              │                          │                        │
+         │                              │◄─────────────────────────│                        │
+         │                              │  200 { secrets:          │                        │
+         │                              │   [{ key, value }] }     │                        │
+         │                              │                          │                        │
+         │                              │ format output            │                        │
+         │                              │  KEY=value\n...          │                        │
+         │                              │─────────────────────────────────────────────────►│
+         │                              │  fs.writeFile(.env)      │                        │
+         │                              │  or inject process.env   │                        │
+         │                              │◄─────────────────────────────────────────────────│
+         │◄─────────────────────────────│                          │                        │
+         │  ✓ Wrote 14 secrets to .env  │                          │                        │
+    </pre>
+  </div>
+
+  <!-- ── Docker Compose ─────────────────────────────────────────────── -->
+  <div class="card" style="margin-top:1.5rem;">
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:0.75rem;">Docker Compose — Dev &amp; Self-Host Infrastructure</h3>
+    <p style="line-height:1.75;margin-bottom:1rem;">
+      The <code>docker-compose.yml</code> at the repository root defines the complete local and
+      self-hosted runtime. It runs three services. The goal is that <code>docker compose up -d</code>
+      plus <code>pnpm --filter api prisma migrate deploy</code> is the entire setup procedure.
+    </p>
+    <div class="grid-3">
+      <div class="highlight-box">
+        <strong><span class="tag">postgres</span> PostgreSQL 16</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Image: <code>postgres:16-alpine</code>. Persists data to a named Docker volume
+          (<code>postgres_data</code>) so the database survives container restarts.
+          Health check: <code>pg_isready -U envguard</code> — the API service declares
+          <code>depends_on: postgres: condition: service_healthy</code> so the Node.js
+          process never starts before the database accepts connections.
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong><span class="tag">redis</span> Redis 7</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Image: <code>redis:7-alpine</code>. Used for rate-limit counters via
+          <code>express-rate-limit</code> with a Redis store. Optionally used for
+          short-lived token blacklisting before refresh token rotation is complete.
+          Health check: <code>redis-cli ping</code>. Data is ephemeral by default
+          (rate counters do not need persistence across restarts).
+        </p>
+      </div>
+      <div class="highlight-box">
+        <strong><span class="tag">api</span> Express API</strong>
+        <p style="font-size:0.875rem;line-height:1.7;margin-top:0.5rem;">
+          Built from the monorepo via a multi-stage Dockerfile. Stage 1 installs
+          dependencies and compiles TypeScript; stage 2 copies the compiled
+          <code>dist/</code> into a minimal Node.js 20 Alpine image. The container
+          receives all secrets via environment variables — <code>DATABASE_URL</code>,
+          <code>REDIS_URL</code>, <code>JWT_SECRET</code>, <code>MASTER_ENCRYPTION_KEY</code>
+          — none of which are baked into the image.
+        </p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:1rem;">
+      <strong>Network isolation</strong>
+      <p style="font-size:0.875rem;line-height:1.75;margin-top:0.4rem;">
+        All three services share a private Docker bridge network (<code>envguard_net</code>).
+        Only the API service exposes a port to the host (<code>3000:3000</code>). PostgreSQL
+        and Redis are not port-mapped — they are unreachable from outside the Docker network.
+        In production, Nginx runs as a fourth service (or external load balancer) and terminates
+        TLS before proxying to the API container. The database and Redis remain internal-only
+        regardless of deployment topology.
+      </p>
+    </div>
+  </div>
+
+</section>

@@ -1,0 +1,941 @@
+<!-- ════════════════════════════════════════════════════════════════════
+     SECTION 7 — Estrutura de Arquivos
+═══════════════════════════════════════════════════════════════════ -->
+<section id="file-structure" style="
+  background:#0f0f10;
+  color:#e2e8f0;
+  font-family:'Inter',sans-serif;
+  padding:64px 48px;
+  min-height:100vh;
+  box-sizing:border-box;
+">
+
+  <style>
+    /* ── Shared tokens ── */
+    #file-structure,
+    #main-flows {
+      --accent:   #5e6ad2;
+      --accent-lo:#5e6ad215;
+      --accent-md:#5e6ad230;
+      --bg:       #0f0f10;
+      --surface:  #141416;
+      --surface2: #1a1a1d;
+      --border:   #1f1f22;
+      --border-hi:#2a2a30;
+      --text:     #e2e8f0;
+      --text-2:   #94a3b8;
+      --text-3:   #64748b;
+      --green:    #4ade80;
+      --amber:    #fbbf24;
+      --red:      #f87171;
+      --mono:     'JetBrains Mono', monospace;
+    }
+
+    /* ── Layout helpers ── */
+    #file-structure .section-header,
+    #main-flows     .section-header {
+      margin-bottom: 8px;
+    }
+    #file-structure .section-tag,
+    #main-flows     .section-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-lo);
+      border: 1px solid var(--accent-md);
+      border-radius: 4px;
+      padding: 3px 10px;
+      margin-bottom: 16px;
+    }
+    #file-structure h2,
+    #main-flows     h2 {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    #file-structure .section-subtitle,
+    #main-flows     .section-subtitle {
+      font-size: 15px;
+      color: var(--text-2);
+      max-width: 720px;
+      line-height: 1.6;
+      margin-bottom: 48px;
+    }
+
+    /* ── Card ── */
+    #file-structure .card,
+    #main-flows     .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    #file-structure .card-title,
+    #main-flows     .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 16px;
+    }
+
+    /* ── Code block ── */
+    #file-structure .code-block,
+    #main-flows     .code-block {
+      background: #0a0a0c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.8;
+      color: #c9d1d9;
+      overflow-x: auto;
+      white-space: pre;
+      tab-size: 2;
+    }
+    #file-structure .code-block .cm,
+    #main-flows     .code-block .cm  { color: var(--text-3); font-style: italic; }
+    #file-structure .code-block .hi,
+    #main-flows     .code-block .hi  { color: var(--accent); font-weight: 600; }
+    #file-structure .code-block .ok,
+    #main-flows     .code-block .ok  { color: var(--green); }
+    #file-structure .code-block .wa,
+    #main-flows     .code-block .wa  { color: var(--amber); }
+    #file-structure .code-block .di,
+    #main-flows     .code-block .di  { color: #818cf8; }
+
+    /* ── Tag pill ── */
+    #file-structure .tag,
+    #main-flows     .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      font-family: var(--mono);
+      color: var(--accent);
+      background: var(--accent-lo);
+      border: 1px solid var(--accent-md);
+      border-radius: 4px;
+      padding: 2px 8px;
+      margin: 2px 3px 2px 0;
+      vertical-align: middle;
+    }
+    #file-structure .tag.green,
+    #main-flows     .tag.green { color:#4ade80; background:#4ade8012; border-color:#4ade8030; }
+    #file-structure .tag.amber,
+    #main-flows     .tag.amber { color:#fbbf24; background:#fbbf2412; border-color:#fbbf2430; }
+
+    /* ── Grid ── */
+    #file-structure .grid-2,
+    #main-flows     .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* ── Highlight box ── */
+    #file-structure .highlight-box,
+    #main-flows     .highlight-box {
+      background: var(--accent-lo);
+      border: 1px solid var(--accent-md);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.65;
+    }
+    #file-structure .highlight-box strong,
+    #main-flows     .highlight-box strong {
+      color: #a5b4fc;
+      font-weight: 600;
+    }
+
+    /* ── Step list ── */
+    #file-structure .step-list,
+    #main-flows     .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #file-structure .step-list li,
+    #main-flows     .step-list li {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.55;
+    }
+    #file-structure .step-list li:last-child,
+    #main-flows     .step-list li:last-child { border-bottom: none; }
+    #file-structure .step-list .step-num,
+    #main-flows     .step-list .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-md);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    #file-structure .step-list strong,
+    #main-flows     .step-list strong {
+      color: var(--text);
+    }
+
+    /* ── Import flow row ── */
+    #file-structure .import-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    #file-structure .import-row:last-child { border-bottom: none; }
+    #file-structure .import-arrow {
+      color: var(--accent);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    #file-structure .import-label {
+      color: var(--text-3);
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    /* ── Pattern box ── */
+    #file-structure .pattern-box {
+      background: var(--surface2);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    #file-structure .pattern-box h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    #file-structure .pattern-box p {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+  </style>
+
+  <!-- Header -->
+  <div class="section-header">
+    <div class="section-tag">Seção 07</div>
+    <h2>Estrutura de Arquivos</h2>
+    <p class="section-subtitle">
+      Monorepo pnpm com três pacotes independentes — <span style="color:#a5b4fc">api</span>,
+      <span style="color:#a5b4fc">web</span> e <span style="color:#a5b4fc">cli</span> — cada um com seus
+      próprios <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#c9d1d9">tsconfig.json</code> e
+      <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#c9d1d9">package.json</code>.
+      O API é a única fonte de verdade; web e CLI são clientes.
+    </p>
+  </div>
+
+  <!-- Full annotated tree -->
+  <div class="card">
+    <div class="card-title">Árvore completa anotada</div>
+    <pre class="code-block">EnvGuard/
+├── packages/
+│   ├── <span class="hi">api/</span>
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma          <span class="cm"># Prisma schema — 12 modelos</span>
+│   │   │   └── prisma.config.ts       <span class="cm"># Datasource URL (Prisma 7 — fora do schema)</span>
+│   │   ├── src/
+│   │   │   ├── index.ts               <span class="cm"># Entry point — createServer, listen</span>
+│   │   │   ├── app.ts                 <span class="cm"># Express setup, middleware chain</span>
+│   │   │   ├── errors/
+│   │   │   │   └── AppError.ts        <span class="cm"># Classe de erro tipada (code, status, message)</span>
+│   │   │   ├── lib/
+│   │   │   │   ├── <span class="ok">crypto.ts</span>          <span class="cm"># AES-256-GCM encrypt/decrypt, hashToken</span>
+│   │   │   │   ├── logger.ts          <span class="cm"># Pino — structured JSON logging</span>
+│   │   │   │   └── <span class="ok">prisma.ts</span>          <span class="cm"># Singleton PrismaClient — evita pool exhaustion</span>
+│   │   │   ├── middleware/
+│   │   │   │   ├── <span class="di">authenticate.ts</span>    <span class="cm"># JWT verify + refresh rotation + PAT auth</span>
+│   │   │   │   ├── auditLogger.ts     <span class="cm"># writeAuditLog(), auditMiddleware (IP capture)</span>
+│   │   │   │   ├── errorHandler.ts    <span class="cm"># Global Express error handler</span>
+│   │   │   │   ├── rateLimiter.ts     <span class="cm"># Redis-backed — 3 estratégias (global/auth/share)</span>
+│   │   │   │   └── rbac.ts            <span class="cm"># requireRole factory + ROLE_WEIGHT map</span>
+│   │   │   ├── routes/
+│   │   │   │   └── index.ts           <span class="cm"># Master router, resolveTeamFromProject</span>
+│   │   │   ├── <span class="hi">features/</span>              <span class="cm"># Feature-sliced — controller+service+router+validation</span>
+│   │   │   │   ├── <span class="wa">auth/</span>
+│   │   │   │   │   ├── auth.controller.ts
+│   │   │   │   │   ├── auth.router.ts
+│   │   │   │   │   ├── auth.service.ts
+│   │   │   │   │   └── auth.validation.ts
+│   │   │   │   ├── <span class="wa">secrets/</span>
+│   │   │   │   │   ├── secrets.controller.ts
+│   │   │   │   │   ├── secrets.router.ts
+│   │   │   │   │   ├── secrets.service.ts
+│   │   │   │   │   └── secrets.validation.ts
+│   │   │   │   ├── <span class="wa">share/</span>
+│   │   │   │   │   ├── share.controller.ts
+│   │   │   │   │   ├── share.router.ts    <span class="cm"># shareLinksRouter (auth) + sharePublicRouter (open)</span>
+│   │   │   │   │   ├── share.service.ts
+│   │   │   │   │   └── share.validation.ts
+│   │   │   │   ├── projects/
+│   │   │   │   ├── environments/
+│   │   │   │   ├── teams/
+│   │   │   │   ├── tokens/
+│   │   │   │   └── audit/
+│   │   │   └── __tests__/
+│   │   │       └── crypto.test.ts
+│   │   ├── vitest.config.ts
+│   │   ├── tsconfig.json
+│   │   └── package.json
+│   │
+│   ├── <span class="hi">web/</span>
+│   │   ├── src/
+│   │   │   ├── main.tsx               <span class="cm"># React root — QueryClientProvider + RouterProvider</span>
+│   │   │   ├── lib/
+│   │   │   │   └── api.ts             <span class="cm"># Axios instance, interceptor 401, refresh logic</span>
+│   │   │   ├── stores/
+│   │   │   │   └── auth.store.ts      <span class="cm"># Zustand persist: user, team, tokens</span>
+│   │   │   ├── hooks/
+│   │   │   │   ├── use-secrets.ts     <span class="cm"># useSecrets, useCreateSecret, useUpdateSecret…</span>
+│   │   │   │   ├── use-share.ts       <span class="cm"># useShareLinks, useCreateShareLink…</span>
+│   │   │   │   ├── use-team.ts        <span class="cm"># useTeam, useTeamMembers</span>
+│   │   │   │   └── use-audit.ts       <span class="cm"># useAuditLog</span>
+│   │   │   ├── pages/
+│   │   │   │   ├── auth/              <span class="cm"># LoginPage, RegisterPage, ForgotPasswordPage</span>
+│   │   │   │   ├── DashboardPage.tsx
+│   │   │   │   └── ProjectPage.tsx    <span class="cm"># View principal de gerenciamento de secrets</span>
+│   │   │   └── components/
+│   │   │       ├── layout/            <span class="cm"># Sidebar, Header</span>
+│   │   │       └── shared/            <span class="cm"># SecretRow, EnvironmentTabs, etc.</span>
+│   │   └── package.json
+│   │
+│   └── <span class="hi">cli/</span>
+│       ├── src/
+│       │   ├── index.ts               <span class="cm"># Commander root — registra subcomandos</span>
+│       │   ├── commands/
+│       │   │   ├── login.ts           <span class="cm"># Login interativo + PAT login</span>
+│       │   │   ├── logout.ts          <span class="cm"># Limpa config.json</span>
+│       │   │   ├── pull.ts            <span class="cm"># GET secrets → escreve .env</span>
+│       │   │   ├── push.ts            <span class="cm"># Lê .env → POST /bulk</span>
+│       │   │   ├── diff.ts            <span class="cm"># Compara .env local vs remoto</span>
+│       │   │   └── projects.ts        <span class="cm"># Lista projetos do time</span>
+│       │   └── lib/
+│       │       ├── config.ts          <span class="cm"># ~/.envguard/config.json read/write (mode 0o600)</span>
+│       │       ├── dotenv.ts          <span class="cm"># parseDotEnv, serializeDotEnv, diffEnvs</span>
+│       │       └── api.ts             <span class="cm"># HTTP client tipado (axios)</span>
+│       └── package.json
+│
+├── docker-compose.yml                 <span class="cm"># postgres:16-alpine + redis:7-alpine + api</span>
+├── docker-compose.prod.yml
+├── deploy/nginx.conf                  <span class="cm"># TLS termination + SPA fallback + /api proxy</span>
+├── pnpm-workspace.yaml
+└── package.json                       <span class="cm"># Root: ESLint, Prettier, TypeScript base config</span></pre>
+  </div>
+
+  <!-- Feature-sliced rationale + pattern -->
+  <div class="grid-2" style="margin-bottom:24px">
+
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Por que Feature-Sliced?</div>
+      <ul class="step-list">
+        <li>
+          <span class="step-num">1</span>
+          <span><strong>Coesão máxima.</strong> Tudo sobre <code style="font-family:'JetBrains Mono',monospace;font-size:12px">secrets</code> vive em <code style="font-family:'JetBrains Mono',monospace;font-size:12px">features/secrets/</code> — sem caça ao tesouro entre pastas.</span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span><strong>Escalabilidade horizontal.</strong> Adicionar a feature <code style="font-family:'JetBrains Mono',monospace;font-size:12px">webhooks</code> é criar uma pasta — não tocar em nada já existente.</span>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span><strong>Onboarding imediato.</strong> Um novo dev que precisa mudar o fluxo de login vai direto a <code style="font-family:'JetBrains Mono',monospace;font-size:12px">features/auth/</code> sem mapear dependências espalhadas por quatro camadas.</span>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <span><strong>Contraste com arquitetura em camadas.</strong> Layers (<code style="font-family:'JetBrains Mono',monospace;font-size:12px">controllers/</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:12px">services/</code>) agrupam por papel técnico — útil em frameworks MVC rígidos, mas penaliza coesão de domínio em APIs REST crescentes.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="pattern-box">
+        <h4>O padrão do módulo de feature</h4>
+        <p>Cada feature expõe quatro arquivos com papéis fixos:</p>
+        <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:#0f0f10;border:1px solid #1f1f22;border-radius:6px;padding:12px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5e6ad2;margin-bottom:4px">*.router.ts</div>
+            <div style="font-size:12px;color:#94a3b8">Define rotas Express e conecta middlewares. Não conhece Prisma.</div>
+          </div>
+          <div style="background:#0f0f10;border:1px solid #1f1f22;border-radius:6px;padding:12px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5e6ad2;margin-bottom:4px">*.controller.ts</div>
+            <div style="font-size:12px;color:#94a3b8">Extrai req/res, chama service, formata resposta HTTP. Sem lógica de negócio.</div>
+          </div>
+          <div style="background:#0f0f10;border:1px solid #1f1f22;border-radius:6px;padding:12px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#4ade80;margin-bottom:4px">*.service.ts</div>
+            <div style="font-size:12px;color:#94a3b8">Toda a lógica de negócio. Importa <code style="font-family:'JetBrains Mono',monospace;font-size:11px">prisma.ts</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:11px">crypto.ts</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:11px">writeAuditLog</code>.</div>
+          </div>
+          <div style="background:#0f0f10;border:1px solid #1f1f22;border-radius:6px;padding:12px">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fbbf24;margin-bottom:4px">*.validation.ts</div>
+            <div style="font-size:12px;color:#94a3b8">Schemas Zod. Reutilizados no controller e em testes unitários.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>Regra de ouro:</strong> routers e controllers nunca importam Prisma diretamente.
+        Toda query de banco passa pelo service — que também é o único dono da criptografia e dos audit logs.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- How files communicate -->
+  <div class="card">
+    <div class="card-title">Grafo de importações — quem importa o quê</div>
+    <div class="grid-2" style="gap:24px">
+
+      <div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:14px;font-weight:500">Dependências dos services</div>
+
+        <div class="import-row">
+          <span class="tag">secrets.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag green">crypto.ts</span>
+          <span class="import-label">encrypt/decrypt cada secret</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">share.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag green">crypto.ts</span>
+          <span class="import-label">decrypt ao servir link público</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">secrets.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag green">prisma.ts</span>
+          <span class="import-label">singleton — sem nova instância</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">auth.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag green">prisma.ts</span>
+          <span class="import-label">users, refreshTokens</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">secrets.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag amber">writeAuditLog</span>
+          <span class="import-label">SECRET_CREATED/UPDATED/DELETED</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">share.service.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag amber">writeAuditLog</span>
+          <span class="import-label">SHARE_LINK_ACCESSED</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:14px;font-weight:500">Dependências dos routers / middlewares</div>
+
+        <div class="import-row">
+          <span class="tag">routes/index.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag" style="color:#818cf8;background:#818cf815;border-color:#818cf830">authenticate.ts</span>
+          <span class="import-label">aplicado antes de cada grupo de rotas</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">routes/index.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag" style="color:#818cf8;background:#818cf815;border-color:#818cf830">rbac.ts</span>
+          <span class="import-label">requireRole('EDITOR') por rota</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">routes/index.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag" style="color:#818cf8;background:#818cf815;border-color:#818cf830">rateLimiter.ts</span>
+          <span class="import-label">estratégias por tipo de endpoint</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">app.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag" style="color:#818cf8;background:#818cf815;border-color:#818cf830">errorHandler.ts</span>
+          <span class="import-label">último middleware — captura AppError</span>
+        </div>
+        <div class="import-row">
+          <span class="tag">app.ts</span>
+          <span class="import-arrow">→</span>
+          <span class="tag" style="color:#818cf8;background:#818cf815;border-color:#818cf830">auditMiddleware</span>
+          <span class="import-label">captura IP antes das rotas</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Two singletons + two routers rationale -->
+  <div class="grid-2">
+
+    <div class="highlight-box" style="background:var(--surface);border-color:var(--border-hi);border-left-color:#4ade80">
+      <strong style="color:#4ade80">Por que prisma.ts e um singleton?</strong><br><br>
+      O PrismaClient abre um connection pool para o PostgreSQL. Em desenvolvimento com hot-reload
+      (ts-node-dev / tsx watch), cada restart re-executa os módulos — sem o padrão singleton, cada
+      reload criaria um novo pool, esgotando rapidamente as conexões disponíveis no Postgres.
+      O singleton exportado de <code style="font-family:'JetBrains Mono',monospace;font-size:12px">lib/prisma.ts</code> garante
+      <strong style="color:#4ade80">exatamente uma instância</strong> durante toda a vida do processo.
+    </div>
+
+    <div class="highlight-box" style="background:var(--surface);border-color:var(--border-hi);border-left-color:#fbbf24">
+      <strong style="color:#fbbf24">Por que dois routers em share.router.ts?</strong><br><br>
+      Os links de compartilhamento têm dois casos de uso radicalmente diferentes:
+      <strong style="color:#fbbf24">shareLinksRouter</strong> (montado sob <code style="font-family:'JetBrains Mono',monospace;font-size:12px">/share-links</code>)
+      requer JWT — é onde membros autenticados criam, listam e revogam links.
+      <strong style="color:#fbbf24">sharePublicRouter</strong> (montado sob <code style="font-family:'JetBrains Mono',monospace;font-size:12px">/share</code>)
+      é intencional e deliberadamente aberto — qualquer pessoa com o token pode acessar os secrets,
+      sem autenticação, sujeito apenas a rate limit e verificação de PIN/expiração.
+      Separar os routers torna impossível misturar acidentalmente os dois middlewares de auth.
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════════════
+     SECTION 8 — Fluxos Principais
+═══════════════════════════════════════════════════════════════════ -->
+<section id="main-flows" style="
+  background:#0f0f10;
+  color:#e2e8f0;
+  font-family:'Inter',sans-serif;
+  padding:64px 48px;
+  min-height:100vh;
+  box-sizing:border-box;
+  border-top:1px solid #1f1f22;
+">
+
+  <style>
+    /* ── Sequence diagram wrapper ── */
+    #main-flows .seq-wrap {
+      overflow-x: auto;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+    /* ── Prose below diagram ── */
+    #main-flows .flow-prose {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.65;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    #main-flows .flow-prose strong { color: var(--text); }
+    /* ── Flow number badge ── */
+    #main-flows .flow-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-md);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-right: 12px;
+      vertical-align: middle;
+    }
+    #main-flows .flow-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      display: inline;
+      vertical-align: middle;
+    }
+    #main-flows .flow-header {
+      margin-bottom: 16px;
+    }
+  </style>
+
+  <!-- Section header -->
+  <div class="section-header">
+    <div class="section-tag">Seção 08</div>
+    <h2>Fluxos Principais</h2>
+    <p class="section-subtitle">
+      Cinco sequências end-to-end que cobrem o núcleo do sistema:
+      registro, criação de secret, compartilhamento temporário, pull via CLI e audit log.
+      Cada diagrama mostra atores, chamadas HTTP, camadas internas e persistência.
+    </p>
+  </div>
+
+  <!-- ── FLOW 1 ── -->
+  <div class="card">
+    <div class="flow-header">
+      <span class="flow-badge">1</span>
+      <span class="flow-title">Registro de Usuário + Primeiro Projeto</span>
+    </div>
+    <div class="seq-wrap">
+      <pre class="code-block">
+  Client                 Express Router         auth.controller        auth.service            Prisma DB
+    │                         │                       │                    │                       │
+    │  POST /auth/register    │                       │                    │                       │
+    │  { name, email, pw }    │                       │                    │                       │
+    ├────────────────────────►│                       │                    │                       │
+    │                         │  Zod.parse(body)      │                    │                       │
+    │                         │  ─── válido ──►       │                    │                       │
+    │                         │                       │  register(dto)     │                       │
+    │                         │                       ├───────────────────►│                       │
+    │                         │                       │                    │  findUnique(email)     │
+    │                         │                       │                    ├──────────────────────►│
+    │                         │                       │                    │  ◄── null (livre) ────│
+    │                         │                       │                    │                       │
+    │                         │                       │                    │  bcrypt.hash(pw, 12)   │
+    │                         │                       │                    │  [~100ms intencional]  │
+    │                         │                       │                    │                       │
+    │                         │                       │                    │  prisma.$transaction(  │
+    │                         │                       │                    ├──────────────────────►│
+    │                         │                       │                    │    user.create         │
+    │                         │                       │                    │    team.create         │
+    │                         │                       │                    │    teamMember.create   │
+    │                         │                       │                    │      role: ADMIN       │
+    │                         │                       │                    │  )                     │
+    │                         │                       │                    │  ◄── { user, team } ──│
+    │                         │                       │                    │                       │
+    │                         │                       │                    │  signAccessToken(user) │
+    │                         │                       │                    │  createRefreshToken()  │
+    │                         │                       │                    │  refreshToken.create   │
+    │                         │                       │                    ├──────────────────────►│
+    │                         │                       │                    │  ◄── refreshToken ────│
+    │                         │                       │                    │                       │
+    │                         │                       │  ◄── { user,       │                       │
+    │                         │                       │       team,        │                       │
+    │                         │                       │       accessToken, │                       │
+    │                         │                       │       refreshToken }                       │
+    │                         │  201 Created           │                    │                       │
+    │◄────────────────────────│◄──────────────────────│                    │                       │
+    │  { user, team,          │                       │                    │                       │
+    │    accessToken,         │                       │                    │                       │
+    │    refreshToken }       │                       │                    │                       │</pre>
+    </div>
+    <div class="flow-prose">
+      O registro usa uma <strong>transação Prisma atômica</strong>: user + team + teamMember são criados juntos ou
+      nenhum persiste — sem estado inconsistente de "usuário sem time". O hash bcrypt com fator 12
+      (~100 ms) é intencional: torna brute-force proibitivamente lento sem impactar UX perceptivelmente.
+      O <strong>access token</strong> (JWT, 15 min) é retornado no corpo; o <strong>refresh token</strong>
+      (opaque, 30 dias) fica em cookie httpOnly <em>e</em> no banco para rotação segura.
+    </div>
+  </div>
+
+  <!-- ── FLOW 2 ── -->
+  <div class="card">
+    <div class="flow-header">
+      <span class="flow-badge">2</span>
+      <span class="flow-title">Adição de um Secret (Web UI)</span>
+    </div>
+    <div class="seq-wrap">
+      <pre class="code-block">
+  Web UI              authenticate.ts        rbac.ts            secrets.controller    secrets.service         Prisma DB
+    │                      │                    │                      │                    │                      │
+    │  POST /environments   │                    │                      │                    │                      │
+    │  /:envId/secrets      │                    │                      │                    │                      │
+    │  Authorization:       │                    │                      │                    │                      │
+    │  Bearer &lt;JWT&gt;         │                    │                      │                    │                      │
+    ├─────────────────────►│                    │                      │                    │                      │
+    │                       │  jwt.verify(token) │                      │                    │                      │
+    │                       │  req.user = payload│                      │                    │                      │
+    │                       │  ─── ok ──────────►│                      │                    │                      │
+    │                       │                    │  ROLE_WEIGHT[role]   │                    │                      │
+    │                       │                    │  >= ROLE_WEIGHT      │                    │                      │
+    │                       │                    │     ['EDITOR']       │                    │                      │
+    │                       │                    │  ─── autorizado ────►│                    │                      │
+    │                       │                    │                      │  Zod.parse(body)   │                      │
+    │                       │                    │                      │  { key, value }    │                      │
+    │                       │                    │                      │  ─── válido ──────►│                      │
+    │                       │                    │                      │                    │  findUnique(envId,key)│
+    │                       │                    │                      │                    ├─────────────────────►│
+    │                       │                    │                      │                    │  ◄── null (livre) ───│
+    │                       │                    │                      │                    │                      │
+    │                       │                    │                      │                    │  encrypt(value,      │
+    │                       │                    │                      │                    │    MASTER_KEY)       │
+    │                       │                    │                      │                    │  → { iv, ciphertext, │
+    │                       │                    │                      │                    │      authTag }       │
+    │                       │                    │                      │                    │                      │
+    │                       │                    │                      │                    │  secret.create(      │
+    │                       │                    │                      │                    │    key, encryptedVal,│
+    │                       │                    │                      │                    ├─────────────────────►│
+    │                       │                    │                      │                    │    version: 1 )      │
+    │                       │                    │                      │                    │  ◄── secret ─────────│
+    │                       │                    │                      │                    │                      │
+    │                       │                    │                      │                    │  writeAuditLog(      │
+    │                       │                    │                      │                    │    SECRET_CREATED,   │
+    │                       │                    │                      │                    ├─────────────────────►│
+    │                       │                    │                      │                    │    resource, ip )    │
+    │                       │                    │                      │                    │  ◄── ok ─────────────│
+    │                       │                    │                      │  ◄── { id, key,    │                      │
+    │                       │                    │                      │        version }   │                      │
+    │  201 Created           │                    │                      │                    │                      │
+    │◄─────────────────────────────────────────────────────────────────│                    │                      │
+    │  { id, key, version }  │                    │                      │                    │                      │</pre>
+    </div>
+    <div class="flow-prose">
+      A cadeia de middlewares é determinística: <strong>authenticate → requireRole → Zod → service</strong>.
+      Nenhuma lógica de negócio roda antes da autenticação e autorização serem confirmadas.
+      A criptografia AES-256-GCM gera um <strong>IV aleatório de 96 bits por secret</strong> — mesmo dois
+      secrets com o mesmo valor produzem ciphertexts diferentes. O valor em bruto nunca toca o banco;
+      apenas <code style="font-family:'JetBrains Mono',monospace;font-size:12px">{ iv, ciphertext, authTag }</code> são persistidos.
+    </div>
+  </div>
+
+  <!-- ── FLOW 3 ── -->
+  <div class="card">
+    <div class="flow-header">
+      <span class="flow-badge">3</span>
+      <span class="flow-title">Compartilhamento via Link Temporário</span>
+    </div>
+    <div class="seq-wrap">
+      <pre class="code-block">
+  ╔══ CRIAÇÃO DO LINK (autenticado) ═══════════════════════════════════════════════════════════════╗
+
+  Web UI (membro)       authenticate          share.controller      share.service           Prisma DB
+    │                       │                       │                    │                       │
+    │  POST /share-links     │                       │                    │                       │
+    │  { environmentId,      │                       │                    │                       │
+    │    expiresIn:"24h",    │                       │                    │                       │
+    │    pin:"1234" }        │                       │                    │                       │
+    ├──────────────────────►│                       │                    │                       │
+    │                       │  JWT válido            │                    │                       │
+    │                       ├──────────────────────►│  Zod.parse(body)   │                       │
+    │                       │                       ├───────────────────►│                       │
+    │                       │                       │                    │  checkMembership(      │
+    │                       │                       │                    │    userId, envId)      │
+    │                       │                       │                    ├──────────────────────►│
+    │                       │                       │                    │  ◄── member ok ───────│
+    │                       │                       │                    │  bcrypt.hash(pin, 10)  │
+    │                       │                       │                    │  token = cuid()        │
+    │                       │                       │                    │  expiresAt = now+24h   │
+    │                       │                       │                    │  shareLink.create      │
+    │                       │                       │                    ├──────────────────────►│
+    │                       │                       │                    │  ◄── shareLink ───────│
+    │                       │                       │  ◄── shareLink     │                       │
+    │  201 { shareUrl }      │                       │                    │                       │
+    │◄──────────────────────│◄──────────────────────│                    │                       │
+
+  ╔══ ACESSO PÚBLICO (sem auth) ════════════════════════════════════════════════════════════════════╗
+
+  Recipient Browser     rateLimiter           share.controller      share.service           Prisma DB
+    │                       │                       │                    │                       │
+    │  GET /share/:token     │                       │                    │                       │
+    │  { pin: "1234" }       │                       │                    │                       │
+    ├──────────────────────►│                       │                    │                       │
+    │                       │  check rate limit      │                    │                       │
+    │                       │  (by IP + token)       │                    │                       │
+    │                       ├──────────────────────►│                    │                       │
+    │                       │                       │  accessLink(token, │                       │
+    │                       │                       │    pin)            │                       │
+    │                       │                       ├───────────────────►│                       │
+    │                       │                       │                    │  findUnique(token)     │
+    │                       │                       │                    ├──────────────────────►│
+    │                       │                       │                    │  ◄── shareLink ───────│
+    │                       │                       │                    │  guard: revokedAt?     │
+    │                       │                       │                    │  guard: expiresAt?     │
+    │                       │                       │                    │  guard: maxAccesses?   │
+    │                       │                       │                    │  bcrypt.compare(pin,   │
+    │                       │                       │                    │    pinHash)  ✓         │
+    │                       │                       │                    │  listSecrets(envId)    │
+    │                       │                       │                    ├──────────────────────►│
+    │                       │                       │                    │  ◄── encrypted[] ─────│
+    │                       │                       │                    │  decrypt each secret   │
+    │                       │                       │                    │  shareLink.update      │
+    │                       │                       │                    │    accessCount += 1    │
+    │                       │                       │                    ├──────────────────────►│
+    │                       │                       │                    │  writeAuditLog(        │
+    │                       │                       │                    │    SHARE_LINK_ACCESSED,│
+    │                       │                       │                    │    ip)                 │
+    │                       │                       │  ◄── secrets[]     │                       │
+    │  200 { secrets }       │                       │                    │                       │
+    │◄──────────────────────│◄──────────────────────│                    │                       │</pre>
+    </div>
+    <div class="flow-prose">
+      O PIN nunca é armazenado em texto claro — apenas o hash bcrypt persiste. O acesso público
+      passa por <strong>quatro guardas sequenciais</strong>: link não revogado, não expirado, dentro do
+      limite de acessos, e PIN correto. Qualquer falha retorna 403 genérico — sem distinguir qual guarda
+      falhou para evitar enumeração. O <code style="font-family:'JetBrains Mono',monospace;font-size:12px">accessCount</code>
+      é incrementado atomicamente na mesma transação que serve os secrets, evitando race conditions.
+    </div>
+  </div>
+
+  <!-- ── FLOW 4 ── -->
+  <div class="card">
+    <div class="flow-header">
+      <span class="flow-badge">4</span>
+      <span class="flow-title">CLI Pull — Sincronização de Secrets</span>
+    </div>
+    <div class="seq-wrap">
+      <pre class="code-block">
+  CLI (envguard pull)   config.ts   api.ts (CLI)        Express API         authenticate.ts       Prisma DB
+    │                     │              │                    │                    │                    │
+    │  envguard pull       │              │                    │                    │                    │
+    │  --project myapp     │              │                    │                    │                    │
+    │  --env production    │              │                    │                    │                    │
+    ├────────────────────►│              │                    │                    │                    │
+    │                     │  read        │                    │                    │                    │
+    │                     │  ~/.envguard/│                    │                    │                    │
+    │                     │  config.json │                    │                    │                    │
+    │                     │  → api_url,  │                    │                    │                    │
+    │                     │    token,    │                    │                    │                    │
+    │                     │    team_id   │                    │                    │                    │
+    │◄────────────────────│              │                    │                    │                    │
+    │                     │              │                    │                    │                    │
+    │  GET /teams/:id/projects           │                    │                    │                    │
+    │  Authorization: Bearer &lt;PAT&gt;       │                    │                    │                    │
+    ├──────────────────────────────────►│                    │                    │                    │
+    │                                   │  authenticate(req) │                    │                    │
+    │                                   ├───────────────────►│                    │                    │
+    │                                   │                    │  isPAT? hash(token)│                    │
+    │                                   │                    ├───────────────────►│                    │
+    │                                   │                    │                    │  PAT.findUnique    │
+    │                                   │                    │                    │    (hashedToken)   │
+    │                                   │                    │                    ├───────────────────►│
+    │                                   │                    │                    │  ◄── pat.user ─────│
+    │                                   │                    │                    │  pat.update        │
+    │                                   │                    │                    │    lastUsedAt=now  │
+    │                                   │                    │                    ├───────────────────►│
+    │                                   │                    │  req.user = pat.user                   │
+    │                                   │  200 projects[]    │                    │                    │
+    │◄──────────────────────────────────│                    │                    │                    │
+    │  find("myapp") → projectId        │                    │                    │                    │
+    │                                   │                    │                    │                    │
+    │  GET /projects/:id/environments   │                    │                    │                    │
+    ├──────────────────────────────────►│ (PAT auth again)  │                    │                    │
+    │◄──────────────────────────────────│                    │                    │                    │
+    │  find("production") → envId       │                    │                    │                    │
+    │                                   │                    │                    │                    │
+    │  GET /environments/:envId/secrets │                    │                    │                    │
+    ├──────────────────────────────────►│ (PAT auth again)  │                    │                    │
+    │                                   │  secrets.service:  │                    │                    │
+    │                                   │  decrypt each →    │                    │                    │
+    │                                   │  { key, value }[]  │                    │                    │
+    │◄──────────────────────────────────│                    │                    │                    │
+    │  diffEnvs(existing .env, remote)  │                    │                    │                    │
+    │  serializeDotEnv(secrets)         │                    │                    │                    │
+    │  writeFile(".env", content,       │                    │                    │                    │
+    │    { mode: 0o600 })               │                    │                    │                    │
+    │  print diff summary to stdout     │                    │                    │                    │</pre>
+    </div>
+    <div class="flow-prose">
+      O CLI não armazena senha — apenas o <strong>PAT (Personal Access Token)</strong>, que é revogável
+      a qualquer momento. O token é armazenado em
+      <code style="font-family:'JetBrains Mono',monospace;font-size:12px">~/.envguard/config.json</code> com permissão
+      <code style="font-family:'JetBrains Mono',monospace;font-size:12px">0o600</code> (só o dono lê/escreve).
+      No servidor, o PAT recebido é <strong>hashado antes da busca</strong> — o valor em bruto nunca persiste.
+      O <code style="font-family:'JetBrains Mono',monospace;font-size:12px">lastUsedAt</code> é atualizado em cada requisição,
+      permitindo detectar tokens inativos e revogá-los proativamente.
+      A função <code style="font-family:'JetBrains Mono',monospace;font-size:12px">diffEnvs</code> exibe exatamente quais
+      chaves foram adicionadas, removidas ou alteradas — sem expor os valores.
+    </div>
+  </div>
+
+  <!-- ── FLOW 5 ── -->
+  <div class="card">
+    <div class="flow-header">
+      <span class="flow-badge">5</span>
+      <span class="flow-title">Registro de Audit Log</span>
+    </div>
+    <div class="seq-wrap">
+      <pre class="code-block">
+  HTTP Request         auditMiddleware       Any Service           writeAuditLog()         Prisma DB
+    │                      │                     │                       │                      │
+    │  POST /environments   │                     │                       │                      │
+    │  /:envId/secrets      │                     │                       │                      │
+    ├─────────────────────►│                     │                       │                      │
+    │                       │  auditMiddleware    │                       │                      │
+    │                       │  captura IP:        │                       │                      │
+    │                       │  req.auditIp =      │                       │                      │
+    │                       │    X-Forwarded-For  │                       │                      │
+    │                       │    ?? req.ip        │                       │                      │
+    │                       │  next()             │                       │                      │
+    │                       ├────────────────────►│                       │                      │
+    │                       │                     │  [lógica de negócio]  │                      │
+    │                       │                     │  secret.create(...)   │                      │
+    │                       │                     │                       │                      │
+    │                       │                     │  writeAuditLog({      │                      │
+    │                       │                     │    teamId,            │                      │
+    │                       │                     │    userId,            │                      │
+    │                       │                     │    action:            │                      │
+    │                       │                     │     "SECRET_CREATED", │                      │
+    │                       │                     │    resource:          │                      │
+    │                       │                     │     "secret:abc123",  │                      │
+    │                       │                     │    details: {         │                      │
+    │                       │                     │      key:"DATABASE_URL│                      │
+    │                       │                     │    }                  │                      │
+    │                       │                     │  }, req.auditIp)      │                      │
+    │                       │                     ├──────────────────────►│                      │
+    │                       │                     │                       │  prisma.auditLog     │
+    │                       │                     │                       │  .create({           │
+    │                       │                     │                       │    teamId,           │
+    │                       │                     │                       │    userId,           │
+    │                       │                     │                       │    action,           │
+    │                       │                     │                       │    resource,         │
+    │                       │                     │                       │    details: JSON,    │
+    │                       │                     │                       │    ipAddress,        │
+    │                       │                     │                       │    createdAt: now    │
+    │                       │                     │                       │  })                  │
+    │                       │                     │                       ├─────────────────────►│
+    │                       │                     │                       │  ◄── auditLog ───────│
+    │                       │                     │                       │                      │
+    │                       │                     │  [continua fluxo]     │                      │
+    │                       │                     │  return { id, key, .. }                      │
+    │  201 Created           │                     │                       │                      │
+    │◄─────────────────────────────────────────────                       │                      │
+    │                       │                     │                       │                      │
+    │                       ┌───── Query posterior ──────────────────────────────────────────────┤
+    │                       │                     │                       │                      │
+    │  GET /teams/:id/       │                     │                       │                      │
+    │  audit-log             │                     │                       │                      │
+    │  ?page=1&action=       │                     │                       │                      │
+    │   SECRET_CREATED       │                     │                       │                      │
+    ├─────────────────────────────────────────────────────────────────────────────────────────►│
+    │                       │                     │                       │  auditLog.findMany   │
+    │                       │                     │                       │  (where: {teamId,    │
+    │                       │                     │                       │    action},          │
+    │                       │                     │                       │  orderBy: createdAt  │
+    │                       │                     │                       │  desc, take: 50)     │
+    │◄─────────────────────────────────────────────────────────────────────────────────────────│
+    │  200 { entries[], total, page }              │                       │                      │</pre>
+    </div>
+    <div class="flow-prose">
+      O <code style="font-family:'JetBrains Mono',monospace;font-size:12px">writeAuditLog</code> é uma função pura importada pelos
+      services — não é um middleware de resposta. Isso garante que o log é escrito
+      <strong>antes de retornar ao controller</strong>, no mesmo contexto transacional. O IP é capturado
+      pelo <code style="font-family:'JetBrains Mono',monospace;font-size:12px">auditMiddleware</code> no início da request e passado
+      como argumento — services não acessam <code style="font-family:'JetBrains Mono',monospace;font-size:12px">req</code> diretamente,
+      mantendo-os testáveis em isolamento.
+      O campo <code style="font-family:'JetBrains Mono',monospace;font-size:12px">details</code> é JSON livre — cada ação registra
+      apenas o que é relevante (ex: a <em>chave</em> do secret, nunca o valor).
+      A API de consulta filtra por <code style="font-family:'JetBrains Mono',monospace;font-size:12px">teamId</code> obrigatoriamente,
+      garantindo isolamento entre times — um membro de um time jamais acessa logs de outro.
+    </div>
+  </div>
+
+</section>
