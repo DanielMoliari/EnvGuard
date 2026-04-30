@@ -35,6 +35,7 @@ coverage/
 .aider/
 .continue/
 .codeium/
+.copilot/
 .vscode/settings.json
 
 # Local CLI config (project-level EnvGuard defaults)
@@ -45,5 +46,5 @@ coverage/
 tmp/
 temp/
 
-# CLAUDE.md is internal project context — never goes public
+# Local dev notes
 CLAUDE.md

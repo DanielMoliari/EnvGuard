@@ -48,6 +48,7 @@ export async function rotateRefreshToken(
     include: { user: true },
   });
 
+  // revokedAt being set on a presented token means it was already rotated — possible replay or theft
   if (!record || record.revokedAt || record.expiresAt < new Date()) {
     return null;
   }

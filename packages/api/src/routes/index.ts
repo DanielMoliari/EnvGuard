@@ -14,6 +14,7 @@ import tokensRouter from "../features/tokens/tokens.router.js";
 import { shareLinksRouter, sharePublicRouter } from "../features/share/share.router.js";
 import * as projectsController from "../features/projects/projects.controller.js";
 
+// RBAC reads req.params.teamId, but standalone /projects/:projectId routes don't carry it in the URL
 async function resolveTeamFromProject(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
     const projectId = req.params["projectId"];

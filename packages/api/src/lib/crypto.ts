@@ -14,8 +14,8 @@ const KEY_BYTES = 32;
 const PBKDF2_ITERATIONS = 100_000;
 
 function deriveKey(masterKey: string): Buffer {
-  // Static salt derived from master key — deterministic per deployment.
-  // The actual per-secret randomness comes from the per-encrypt IV.
+  // Salt is static per deployment by design — real entropy comes from the per-encrypt IV below.
+  // Varying the salt would mean re-deriving a different key each call, which breaks decryption.
   const saltSource = masterKey.length >= 32 ? masterKey.slice(0, 32) : masterKey.padEnd(32, "0");
   const salt = Buffer.from(saltSource, "utf8");
   return pbkdf2Sync(masterKey, salt, PBKDF2_ITERATIONS, KEY_BYTES, "sha256");
